@@ -1,7 +1,7 @@
 name: alerts
 on:
   schedule:
-    - cron: "*/5 * * * *"
+    - cron: "*/5 * * * *"     # the Iron Paw engine: fills, stops, evening scan, alerts (GitHub often runs it less often)
   workflow_dispatch:
 concurrency:
   group: alerts
@@ -14,11 +14,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install yfinance pandas anthropic
+      - run: pip install yfinance pandas numpy
       - run: python alerter.py --once
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
           NTFY_TOPIC_TY: ${{ secrets.NTFY_TOPIC_TY }}
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          NTFY_TOPIC_NATHAN: ${{ secrets.NTFY_TOPIC_NATHAN }}
+          IRONPAW_URL: ${{ secrets.IRONPAW_URL }}

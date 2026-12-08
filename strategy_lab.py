@@ -1,10 +1,10 @@
 """Strategy Lab: tests thousands of rule combinations on real daily price history and keeps only the ones that hold up.
 
-Paper money only. Prices from yfinance daily bars (about 6 years). For each market (STOCKS: the 30 ASX race shares;
-CRYPTO: the 12 AUD coins) every combination of an entry rule, a market filter and an exit rule is replayed:
+Paper money only, ASX shares only. Prices from yfinance daily bars (about 6 years). For the 30 ASX shares in data.STOCKS,
+every combination of an entry rule, a market filter (VAS above its 200-day, or none) and an exit rule is replayed:
 
   - a signal is seen at a day's close and bought at the NEXT day's open (no peeking at the future)
-  - 0.1% slippage both ways, real fees (CommSec tiers for shares; CoinSpot Markets 0.1% and Instant 1% for crypto),
+  - 0.1% slippage both ways, CommSec fees ($5 to $1,000, $10 to $3,000, $19.95 to $10,000),
     no trade if fees are over 2% of it, max 25% of the account per position (so at most 4 at once)
   - stops are checked against each day's low, targets against its high (if both could hit on one day, the stop wins)
 
@@ -48,15 +48,10 @@ MIN_TRADES_PRACTICE, MIN_TRADES_TEST, MAX_DD = 20, 8, 35.0
 LUCK_PCTL, SHUFFLES, FINALISTS = 95, 40, 200
 PROMISING_RATIO, PROMISING_MIN = 5, 5   # "promising" needs 5x more survivors than luck predicts, and at least 5      # each finalist is compared with 40 copies of itself whose buy days are shifted at random
 
-STOCKS = ["ALL.AX", "ANZ.AX", "BHP.AX", "BOE.AX", "CBA.AX", "COL.AX", "CSL.AX", "EVN.AX", "FMG.AX", "GMG.AX",
-          "IGO.AX", "LYC.AX", "MIN.AX", "MQG.AX", "NAB.AX", "NST.AX", "PDN.AX", "PLS.AX", "QBE.AX", "REA.AX",
-          "RIO.AX", "STO.AX", "TCL.AX", "TLS.AX", "WBC.AX", "WDS.AX", "WES.AX", "WOW.AX", "WTC.AX", "XRO.AX"]
-CRYPTO = ["BTC-AUD", "ETH-AUD", "SOL-AUD", "XRP-AUD", "BNB-AUD", "ADA-AUD", "DOGE-AUD", "AVAX-AUD",
-          "LINK-AUD", "DOT-AUD", "LTC-AUD", "BCH-AUD"]
-MARKETS = {"stocks": {"name": "STOCKS", "tickers": STOCKS, "bench": "VAS.AX", "fees": {"commsec": None}, "filters": ("own", "btc")},
-           "crypto": {"name": "CRYPTO", "tickers": CRYPTO, "bench": "BTC-AUD", "fees": {"markets": 0.001, "instant": 0.01}, "filters": ("own",)}}
-FILTER_TICKER = {"btc": "BTC-AUD"}   # extra market filters: buy only while this is above its 200-day average
-FEE_NAMES = {"commsec": "CommSec", "markets": "CoinSpot Markets 0.1%", "instant": "CoinSpot Instant 1%"}
+from data import STOCKS  # noqa: E402  the one ASX list the scanner also uses
+
+MARKETS = {"stocks": {"name": "STOCKS", "tickers": STOCKS, "bench": "VAS.AX", "fees": {"commsec": None}, "filters": ("own",)}}
+FEE_NAMES = {"commsec": "CommSec"}
 
 
 def commsec(amount):
@@ -94,9 +89,7 @@ def describe(fam, p, regime, ex):
          "cross": lambda: "Buy a fresh golden cross (20-day over the 50-day)" + (" with rising volume" if p["vol"] else "") + (" and RSI 50-70" if p["band"] else ""),
          "dip": lambda: f"Buy after a {p['drop']}%+ drop in 10 days" + (" once the price ticks up" if p["tick"] else ""),
          "random": lambda: "Buy on random days (luck test)"}[fam]()
-    if regime == "btc":
-        e += ", only when Bitcoin is above its 200-day average"
-    elif regime:
+    if regime:
         e += ", only when the market is above its 200-day average"
     x = [f"stop {ex['stop'] * 100:g}%"]
     if ex["target"]:
@@ -343,11 +336,6 @@ def run_market(key, prices, workers, limit=None):
     if bench is None:
         return {"error": f"No price data for {m['bench']}."}
     regimes = {"own": bench["Close"] > bench["Close"].rolling(200).mean()}
-    for name in m.get("filters", ()):
-        if name in FILTER_TICKER:
-            fx = prices.get(FILTER_TICKER[name])
-            if fx is not None:
-                regimes[name] = fx["Close"] > fx["Close"].rolling(200).mean()
     data = {}
     for t in m["tickers"]:
         df = prices.get(t)
@@ -515,8 +503,7 @@ def main():
            "rules": {"practice_share": PRACTICE, "min_trades_practice": MIN_TRADES_PRACTICE, "min_trades_test": MIN_TRADES_TEST,
                      "max_drop_pct": MAX_DD, "luck_percentile": LUCK_PCTL}, "markets": {}}
     for key, m in MARKETS.items():
-        extra = [FILTER_TICKER[f_] for f_ in m.get("filters", ()) if f_ in FILTER_TICKER and FILTER_TICKER[f_] != m["bench"]]
-        prices = load_synthetic(m["tickers"] + extra, m["bench"]) if a.synthetic else load_real(m["tickers"] + extra, m["bench"])
+        prices = load_synthetic(m["tickers"], m["bench"]) if a.synthetic else load_real(m["tickers"], m["bench"])
         print(f"{m['name']}: {len(prices)} price series loaded")
         res["markets"][key] = run_market(key, prices, a.workers, a.limit)
         print(f"{m['name']}: done in {res['markets'][key].get('seconds', 0)}s")

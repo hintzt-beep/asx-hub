@@ -1,0 +1,93 @@
+"""Notifier agent: phone alerts through ntfy. One alert per recommendation waiting for approval, one short daily summary.
+
+No AI. Never sends an alert for a draft the risk check vetoed. A failed push never breaks a run.
+Env: NTFY_TOPIC_TY (the topic), IRONPAW_URL (optional: the app's address, for the "Open Iron Paw" button).
+"""
+import os
+import urllib.request
+from datetime import datetime
+
+from data import SYD, code
+
+COMMSEC_URL = "https://www.commsec.com.au/"
+
+
+def push(title, body, tags="bell", priority="default", actions=True):
+    topic = os.environ.get("NTFY_TOPIC_TY", "")
+    if not topic:
+        print("No ntfy topic set, not sent:", title)
+        return False
+    headers = {"Title": title, "Tags": tags, "Priority": priority}
+    if actions:
+        btn = [f"view, Open CommSec, {COMMSEC_URL}"]
+        if os.environ.get("IRONPAW_URL"):
+            btn.insert(0, f"view, Open Iron Paw, {os.environ['IRONPAW_URL']}")
+        headers["Actions"] = "; ".join(btn)
+    try:
+        req = urllib.request.Request(f"https://ntfy.sh/{topic}", data=body.encode("utf-8"), headers=headers)
+        urllib.request.urlopen(req, timeout=15)
+        return True
+    except Exception as e:
+        print("Notify failed:", title, e)
+        return False
+
+
+def when(iso):
+    return datetime.fromisoformat(iso).astimezone(SYD).strftime("%a %d %b, %-I:%M%p").replace("AM", "am").replace("PM", "pm")
+
+
+def buy_text(r, acct_value):
+    c = code(r["ticker"])
+    lines = [f"Paper signal, waiting for your approval",
+             f"Prices delayed about 20 min · valid until {when(r['valid_until'])}",
+             "",
+             f"Entry ${r['entry']:,.2f} · Stop ${r['stop']:,.2f}" + (f" · Target ${r['target']:,.2f}" if r.get("target") else ""),
+             f"Risk/reward 1 : {r['rr']:.1f}" if r.get("rr") else "No fixed target: the rule holds until the stop" + (
+                 f" or {r['hold_days']} days" if r.get("hold_days") else ""),
+             "",
+             f"Buy {r['shares']} shares · about ${r['cost']:,.0f}",
+             f"Max loss if stopped: ${r['max_loss']:,.2f} incl. CommSec fees ${r['fee_in']:g} in + ${r['fee_out']:g} out "
+             f"({r['max_loss'] / acct_value * 100:.1f}% of account)",
+             f"Why: {r['reason']}",
+             f"Evidence: {r.get('evidence', 'weak')}",
+             "",
+             "To place it for real:",
+             f"1. Open CommSec and search {c}",
+             f"2. Buy {r['shares']} shares, limit price ${r['limit']:,.2f}",
+             "3. Review, then submit",
+             f"4. Add a stop-loss conditional order at ${r['stop']:,.2f} and check it's accepted"]
+    if r.get("trail"):
+        lines[-1] = f"4. Add a trailing stop-loss conditional order ({r['trail'] * 100:g}%) starting at ${r['stop']:,.2f} and check it's accepted"
+    return f"IRON PAW - BUY - {c}", "\n".join(lines)
+
+
+def sell_text(r):
+    c = code(r["ticker"])
+    body = "\n".join([f"Paper signal, waiting for your approval",
+                      f"Prices delayed about 20 min · valid until {when(r['valid_until'])}",
+                      "",
+                      f"Sell {r['shares']} shares at about ${r['entry']:,.2f}",
+                      f"Estimated result after fees: {'+' if r['est_pnl'] >= 0 else '-'}${abs(r['est_pnl']):,.2f}",
+                      f"Why: {r['reason']}",
+                      "",
+                      "To place it for real:",
+                      f"1. Open CommSec and cancel the stop-loss order on {c}",
+                      f"2. Sell {r['shares']} shares (limit about ${r['entry']:,.2f})",
+                      "3. Review, then submit"])
+    return f"IRON PAW - SELL - {c}", body
+
+
+def recommendation(r, acct_value):
+    title, body = buy_text(r, acct_value) if r["side"] == "BUY" else sell_text(r)
+    return push(title, body, "chart_with_upwards_trend" if r["side"] == "BUY" else "chart_with_downwards_trend", "high")
+
+
+def summary(value, vas_pct, my_pct, waiting, trades_today, stopped_today):
+    lines = [f"Account ${value:,.2f} ({my_pct:+.2f}%)" + (f" vs VAS {vas_pct:+.2f}%" if vas_pct is not None else "")]
+    for t in trades_today:
+        lines.append(f"{t['side'].title()} {code(t['ticker'])} {t['shares']} @ ${t['price']:,.2f}" +
+                     (f" ({'+' if t['pnl'] >= 0 else '-'}${abs(t['pnl']):,.2f})" if "pnl" in t else ""))
+    if stopped_today:
+        lines.append(f"{stopped_today} stop-loss sale{'s' if stopped_today != 1 else ''} today")
+    lines.append(f"{waiting} signal{'s' if waiting != 1 else ''} waiting for you" if waiting else "Nothing waiting for you")
+    return push("IRON PAW - daily summary", "\n".join(lines), "bar_chart", "default", actions=False)
