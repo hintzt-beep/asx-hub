@@ -50,10 +50,19 @@ MIN_PRICE, MIN_TURNOVER = 1.0, 5e6   # a share must be tradeable on the day: $1+
 STURDY_SHIFTS, STURDY_STEP, STURDY_SHARE = 10, 5, 0.8   # rerun each survivor from 10 start dates, 5 trading days apart
 PROMISING_RATIO, PROMISING_MIN = 5, 5   # "promising" needs 5x more survivors than luck predicts, and at least 5      # each finalist is compared with 40 copies of itself whose buy days are shifted at random
 
-from data import UNIVERSE as STOCKS  # noqa: E402  the ASX 200 list the scanner also uses
+from data import CRYPTO, CRYPTO_BENCH, UNIVERSE as STOCKS  # noqa: E402  the same lists the scanners use
 
-MARKETS = {"stocks": {"name": "STOCKS", "tickers": STOCKS, "bench": "VAS.AX", "fees": {"commsec": None}, "filters": ("own",)}}
-FEE_NAMES = {"commsec": "CommSec"}
+# Short-term exits for the intraday crypto markets (hold is counted in bars)
+INTRADAY_EXITS = [{"stop": s, "target": t, "trail": tr, "hold": h}
+                  for s, t, tr, h in itertools.product((0.01, 0.02, 0.03, 0.05), (None, 0.01, 0.02, 0.04), (None, 0.01, 0.02), (8, 32, None))]
+MARKETS = {"stocks": {"name": "STOCKS", "tickers": STOCKS, "bench": "VAS.AX", "fees": {"commsec": None}, "filters": ("own",)},
+           # Crypto day trading: 15-minute bars (yfinance keeps ~60 days) and 1-hour bars (~2 years). "own" = BTC above its 200-bar average.
+           "crypto_15m": {"name": "CRYPTO 15-min", "tickers": CRYPTO, "bench": CRYPTO_BENCH, "fees": {"markets": 0.001}, "filters": ("own",),
+                          "interval": "15m", "period": "60d", "unit": "m", "exits": INTRADAY_EXITS, "liq": False, "rotation": False},
+           "crypto_1h": {"name": "CRYPTO 1-hour", "tickers": CRYPTO, "bench": CRYPTO_BENCH, "fees": {"markets": 0.001}, "filters": ("own",),
+                         "interval": "1h", "period": "730d", "unit": "m", "exits": INTRADAY_EXITS, "liq": False, "rotation": False}}
+FEE_NAMES = {"commsec": "CommSec", "markets": "CoinSpot Markets 0.1%"}
+TU = "D"   # time unit of the market being run: "D" (daily bars) or "m" (intraday, minutes)
 
 
 def commsec(amount):
@@ -110,7 +119,7 @@ def rsi(c, n=14):
     return 100 - 100 / (1 + up / dn.replace(0, np.nan))
 
 
-def features(df, regimes):
+def features(df, regimes, liq=True):
     c, h, v = df["Close"], df["High"], df["Volume"]
     f = {"rsi": rsi(c).fillna(50).values, "up": (c > c.shift(1)).values, "c": c.values}
     for n in (10, 20, 55):
@@ -124,8 +133,9 @@ def features(df, regimes):
     f["ret10"] = (c / c.shift(10) - 1).values
     # Point-in-time tradeability: price $1+ and a 60-day median turnover of $5M+ a day, known on the day. Keeps out shares
     # that were tiny back then and only joined today's ASX 200 because they soared (survivorship bias).
-    turnover = (c * v).rolling(60, min_periods=40).median()
-    f["liq"] = ((c >= MIN_PRICE) & (turnover >= MIN_TURNOVER)).values
+    if liq:
+        turnover = (c * v).rolling(60, min_periods=40).median()
+        f["liq"] = ((c >= MIN_PRICE) & (turnover >= MIN_TURNOVER)).values
     for name, reg in regimes.items():  # market filters, lined up to this share's trading days
         f["reg_" + name] = reg.reindex(df.index, method="ffill").fillna(False).astype(bool).values
     return f
@@ -331,6 +341,28 @@ def load_real(tickers, bench):
     return out
 
 
+def load_intraday(tickers, bench, period, interval):
+    """Intraday bars (UTC, no time zone) for the crypto day-trading markets."""
+    import yfinance as yf
+    out = {}
+    for t in list(dict.fromkeys(tickers + [bench])):
+        try:
+            df = yf.download(t, period=period, interval=interval, progress=False, auto_adjust=True)
+        except Exception as e:
+            print("Price fetch failed:", t, e)
+            continue
+        if df is None or not len(df):
+            print("No data:", t)
+            continue
+        if isinstance(df.columns, pd.MultiIndex):
+            df.columns = df.columns.get_level_values(0)
+        df = df[["Open", "High", "Low", "Close", "Volume"]].dropna()
+        idx = pd.to_datetime(df.index)
+        df.index = idx.tz_convert("UTC").tz_localize(None) if idx.tz is not None else idx
+        out[t] = df[df["Close"] > 0]
+    return out
+
+
 def load_synthetic(tickers, bench, days=1500, seed=int(os.environ.get("LAB_SEED", "7"))):
     rng = np.random.default_rng(seed)
     idx = pd.bdate_range("2020-01-01", periods=days)
@@ -351,7 +383,9 @@ def load_synthetic(tickers, bench, days=1500, seed=int(os.environ.get("LAB_SEED"
 
 # ---------- One market ----------
 def run_market(key, prices, workers, limit=None):
+    global TU
     m = MARKETS[key]
+    TU = m.get("unit", "D")
     bench = prices.get(m["bench"])
     if bench is None:
         return {"error": f"No price data for {m['bench']}."}
@@ -362,16 +396,16 @@ def run_market(key, prices, workers, limit=None):
         if df is None or len(df) < 260:
             continue
         data[t] = {"O": df["Open"].values, "H": df["High"].values, "L": df["Low"].values, "C": df["Close"].values,
-                   "idx": df.index.values.astype("datetime64[D]").astype(np.int64), "F": features(df, regimes)}
+                   "idx": df.index.values.astype(f"datetime64[{TU}]").astype(np.int64), "F": features(df, regimes, m.get("liq", True))}
     if not data:
         return {"error": "No usable price data."}
     days = np.unique(np.concatenate([d["idx"] for d in data.values()]))
-    days = days[days >= days[0] + 200]  # the first 200 days are indicator warm-up
+    days = days[200:] if TU == "m" else days[days >= days[0] + 200]  # the first 200 bars/days are indicator warm-up
     t0, t1 = int(days[0]), int(days[-1]) + 1
     split = int(days[int(len(days) * PRACTICE)])
     mid = int(days[int(len(days) * (PRACTICE + (1 - PRACTICE) / 2))])
     jobs, meta = [], {}
-    grid = [(fam, p, rg, ex) for (fam, p, rg) in entry_grid(tuple(f_ for f_ in m.get("filters", ("own",)) if f_ in regimes)) for ex in EXITS]
+    grid = [(fam, p, rg, ex) for (fam, p, rg) in entry_grid(tuple(f_ for f_ in m.get("filters", ("own",)) if f_ in regimes)) for ex in m.get("exits", EXITS)]
     if limit:
         grid = grid[::max(1, len(grid) // limit)]
     for sid, (fam, p, rg, ex) in enumerate(grid):
@@ -399,10 +433,11 @@ def run_market(key, prices, workers, limit=None):
     secs = time.time() - started
     out = {"name": m["name"], "tickers": len(data), "period": {"start": day_s(t0), "split": day_s(split), "mid": day_s(mid), "end": day_s(t1 - 1)},
            "seconds": round(secs), "tested": len(grid), "fees": {}}
-    try:
-        out["rotation"] = run_rotation(prices, m["tickers"], bench, t0, split, mid, t1)
-    except Exception as e:
-        out["rotation"] = {"error": f"{type(e).__name__}: {e}"}
+    if m.get("rotation", True):
+        try:
+            out["rotation"] = run_rotation(prices, m["tickers"], bench, t0, split, mid, t1)
+        except Exception as e:
+            out["rotation"] = {"error": f"{type(e).__name__}: {e}"}
     init_worker(payload)  # the sturdiness check runs here in the main process
     for mode_name in m["fees"]:
         out["fees"][mode_name] = sel = select(results, luck, meta, mode_name, bh_all[mode_name])
@@ -436,7 +471,7 @@ def sturdiness(card, days, split, t1, bench, md):
 
 
 def day_s(x):
-    return str(np.datetime64(int(x), "D"))
+    return str(np.datetime64(int(x), TU))
 
 
 def run_jobs(jobs, payload, workers, keep_order=False, keys=None):
@@ -686,12 +721,20 @@ def main():
     ap.add_argument("--workers", type=int, default=os.cpu_count() or 1)
     ap.add_argument("--no-save", action="store_true")
     ap.add_argument("--out", default=None, help="also write the result JSON here")
+    ap.add_argument("--markets", default=",".join(MARKETS), help="comma list of markets to run (others keep their last saved result)")
     a = ap.parse_args()
     res = {"run": datetime.now(timezone.utc).isoformat(), "synthetic": a.synthetic, "start_cash": START_CASH,
            "rules": {"practice_share": PRACTICE, "min_trades_practice": MIN_TRADES_PRACTICE, "min_trades_test": MIN_TRADES_TEST,
                      "max_drop_pct": MAX_DD, "luck_percentile": LUCK_PCTL}, "markets": {}}
     for key, m in MARKETS.items():
-        prices = load_synthetic(m["tickers"], m["bench"]) if a.synthetic else load_real(m["tickers"], m["bench"])
+        if key not in a.markets.split(","):
+            continue
+        if a.synthetic:
+            prices = load_synthetic(m["tickers"], m["bench"])
+        elif m.get("interval"):
+            prices = load_intraday(m["tickers"], m["bench"], m["period"], m["interval"])
+        else:
+            prices = load_real(m["tickers"], m["bench"])
         print(f"{m['name']}: {len(prices)} price series loaded")
         res["markets"][key] = run_market(key, prices, a.workers, a.limit)
         print(f"{m['name']}: done in {res['markets'][key].get('seconds', 0)}s")
@@ -701,7 +744,11 @@ def main():
         with open(a.out, "w") as f:
             json.dump(res, f, indent=1, default=str)
     if not a.synthetic and not a.no_save:
-        from store import put
+        from store import get, put
+        if set(res["markets"]) != set(MARKETS):  # a partial run keeps the other markets' last results
+            old = get("system", "lab_results", None) or {}
+            res["markets"] = {**{k: v for k, v in (old.get("markets") or {}).items() if k in MARKETS}, **res["markets"]}
+            res["summary"] = summary(res)
         put("system", "lab_results", json.loads(json.dumps(res, default=str)))
         print("Saved to system/lab_results")
 

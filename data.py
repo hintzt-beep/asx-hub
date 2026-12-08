@@ -35,6 +35,11 @@ ASX200 = [c + ".AX" for c in [
 ]]
 UNIVERSE = ASX200                       # what the Strategy Lab tests and the scanner scans
 
+# Crypto section: AUD pairs on yfinance, traded (on paper) at CoinSpot Markets fees
+CRYPTO = ["BTC-AUD", "ETH-AUD", "SOL-AUD", "XRP-AUD", "BNB-AUD", "ADA-AUD", "DOGE-AUD", "AVAX-AUD",
+          "LINK-AUD", "DOT-AUD", "LTC-AUD", "BCH-AUD"]
+CRYPTO_BENCH = "BTC-AUD"
+
 NAMES = {"ALL.AX": "Aristocrat", "ANZ.AX": "ANZ", "BHP.AX": "BHP Group", "BOE.AX": "Boss Energy", "CBA.AX": "Commonwealth Bank",
          "COL.AX": "Coles", "CSL.AX": "CSL", "EVN.AX": "Evolution Mining", "FMG.AX": "Fortescue", "GMG.AX": "Goodman Group",
          "IGO.AX": "IGO", "LYC.AX": "Lynas", "MIN.AX": "Mineral Resources", "MQG.AX": "Macquarie", "NAB.AX": "NAB",

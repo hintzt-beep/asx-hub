@@ -3,6 +3,10 @@ on:
   schedule:
     - cron: "0 12 * * 6"     # Saturday night Melbourne (11pm AEDT / 10pm AEST)
   workflow_dispatch:
+    inputs:
+      markets:
+        description: "Markets to test (comma list): stocks, crypto_15m, crypto_1h"
+        default: "stocks,crypto_15m,crypto_1h"
 concurrency:
   group: lab                 # its own lock: it only reads past prices and writes system/lab_results
   cancel-in-progress: false
@@ -18,7 +22,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install yfinance pandas numpy
-      - run: python strategy_lab.py --out lab_results.json
+      - run: python strategy_lab.py --out lab_results.json --markets ${{ inputs.markets || 'stocks,crypto_15m,crypto_1h' }}
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
