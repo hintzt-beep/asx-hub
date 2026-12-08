@@ -307,21 +307,74 @@ with pos:
                 + line("Worst drop", f'{s_["worst_drop_pct"]:.1f}%') + '</div>', unsafe_allow_html=True)
 
 # ---------- History ----------
-with hist:
-    trades = list(reversed(A["trades"]))[:50]
-    if not trades:
-        st.markdown('<div class="card sub">No trades yet.</div>', unsafe_allow_html=True)
+STATUS_WORD = {"approved": ("Approved, waiting to fill", GREEN), "filled": ("Done", GREEN), "rejected": ("Rejected", GREY),
+               "expired": ("Expired", GREY), "cancelled": ("Cancelled", AMBER)}
+
+
+def outcome(r):
+    """How a handled signal turned out: the fill, then the open position or the closing sale."""
+    buy = next((t for t in A["trades"] if t.get("rec_id") == r["id"] and t["side"] == "BUY"), None)
+    if r["side"] == "SELL":
+        sale = next((t for t in A["trades"] if t["side"] == "SELL" and t["ticker"] == r["ticker"] and r.get("filled") and t["time"] == r["filled"]), None)
+        return (line("Sold", f'{sale["shares"]} @ ${sale["price"]:,.2f} on {when(sale["time"])}') + line("Result after fees", money(sale["pnl"]))) if sale else ""
+    if not buy:
+        return ""
+    out = line("Bought", f'{buy["shares"]} @ ${buy["price"]:,.2f} on {when(buy["time"])}') + line("Buy fee", f'${buy["fee"]:,.2f}')
+    pos = next((p for p in A["positions"] if p.get("rec_id") == r["id"]), None)
+    if pos:
+        mark = pos.get("mark", pos["entry"])
+        out += (line("Now", f'${mark:,.2f} (still open)') + line("Stop now", f'${pos["stop"]:,.2f}')
+                + line("Profit/loss so far", f'{money((mark - pos["entry"]) * pos["shares"])} <span class="sub">before the sell fee</span>'))
     else:
-        st.markdown('<div class="card">' + "".join(
+        sale = next((t for t in A["trades"] if t["side"] == "SELL" and t.get("rec_id") == r["id"]), None) or next(
+            (t for t in A["trades"] if t["side"] == "SELL" and t["ticker"] == r["ticker"] and t["time"] > buy["time"]), None)
+        if sale:
+            out += (line("Sold", f'{sale["shares"]} @ ${sale["price"]:,.2f} on {when(sale["time"])}')
+                    + line("Why it sold", "Stop loss" if sale.get("how") == "stop" else "You approved a sell")
+                    + line("Result after fees", money(sale["pnl"])))
+    return out
+
+
+def signal_card(r):
+    st_, d = status_of(r), DECISIONS.get(r["id"]) or {}
+    word, col = STATUS_WORD.get(st_, (st_, GREY))
+    plan = ""
+    if r["side"] == "BUY":
+        plan = (line("Entry (limit)", f'${r["entry"]:,.2f} (up to ${r["limit"]:,.2f})')
+                + line("Stop loss", f'${r["stop"]:,.2f} ({(r["stop"] / r["entry"] - 1) * 100:.1f}%)')
+                + (line("Trailing stop", f'{r["trail"] * 100:g}% below the high') if r.get("trail") else "")
+                + line("Target", f'${r["target"]:,.2f}' if r.get("target") else "None")
+                + line("Size", f'{r["shares"]} shares · ${r["cost"]:,.0f}')
+                + line("Max dollar risk", f'${r["max_loss"]:,.2f} ({r.get("risk_pct_of_account", 0):.1f}% of account)')
+                + line("CommSec fees", f'${r["fee_in"]:g} in + ${r["fee_out"]:g} out')
+                + line("Risk / reward", f'1 : {r["rr"]:.1f}' if r.get("rr") else "n/a (no fixed target)"))
+    else:
+        plan = line("Sell", f'{r["shares"]} shares at about ${r["entry"]:,.2f}') + line("Estimated result", money(r["est_pnl"]))
+    you = line("You " + ("approved" if d.get("decision") == "approve" else "rejected"), when(d["time"])) if d.get("time") else ""
+    res = outcome(r)
+    return (f'<details class="card more"><summary><div class="row"><span>{pill(r["side"])} <b style="font-size:1.1rem">{data.code(r["ticker"])}</b></span>'
+            f'<span style="color:{col}; font-size:0.8rem">{word}</span></div>'
+            f'<div class="row"><span class="sub">Signal {when(r["created"])}</span><span class="tap"></span></div></summary>'
+            f'<div class="sub" style="margin-top:6px">{h(r.get("name", ""))}' + (f' · evidence: {h(r["evidence"])}' if r.get("evidence") else "") + '</div>'
+            f'<div style="margin:6px 0; font-size:0.88rem">{h(r["reason"])}</div>'
+            f'<div class="label">The plan</div>{plan}'
+            f'<div class="label">What happened</div>{you}{res or line("Result", h(r.get("note") or word))}'
+            + (line("Note", h(r["note"])) if r.get("note") and res else "") + '</details>')
+
+
+with hist:
+    handled = [r for r in reversed(RECS) if status_of(r) != "pending"][:60]
+    st.markdown('<div class="label">Your signals · tap one for the details</div>', unsafe_allow_html=True)
+    if not handled:
+        st.markdown('<div class="card sub">Nothing yet. Signals you approve or reject land here with their full details.</div>', unsafe_allow_html=True)
+    for r in handled:
+        st.markdown(signal_card(r), unsafe_allow_html=True)
+    trades = list(reversed(A["trades"]))[:50]
+    if trades:
+        st.markdown('<div class="label">All paper trades</div><div class="card">' + "".join(
             f'<div class="mini"><span>{pill(t["side"])} <b>{data.code(t["ticker"])}</b> {t["shares"]} @ ${t["price"]:,.2f}<br>'
             f'<span class="sub">{when(t["time"])}{" · stop loss" if t.get("how") == "stop" else ""}</span></span>'
             f'<span>{money(t["pnl"]) if "pnl" in t else ""}</span></div>' for t in trades) + '</div>', unsafe_allow_html=True)
-    done = [r for r in reversed(RECS) if status_of(r) not in ("pending", "approved")][:30]
-    if done:
-        st.markdown('<div class="label">Past signals</div><div class="card">' + "".join(
-            f'<div class="mini"><span>{pill(r["side"])} <b>{data.code(r["ticker"])}</b><br><span class="sub">{when(r["created"])}</span></span>'
-            f'<span class="sub" style="text-align:right">{status_of(r)}{(": " + h(r["note"])) if r.get("note") else ""}</span></div>' for r in done)
-            + '</div>', unsafe_allow_html=True)
 
 # ---------- Lab & Coach ----------
 LAB_VERDICT = {"promising": (GREEN, "Promising: far more winners than luck explains"), "weak": (AMBER, "Weak: not clearly more than luck"),

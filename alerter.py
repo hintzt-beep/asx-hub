@@ -117,6 +117,9 @@ def run(now=None):
         a["last_vetoed"] = [{k: v.get(k) for k in ("ticker", "entry", "stop", "shares", "veto", "reason")} for v in vetoed][-20:]
         recs.extend(new)
 
+    lock = [p for p in a["positions"] if p.get("trail_on") and not p.get("trail_alerted")]
+    for p in lock:
+        p["trail_alerted"] = now.isoformat()  # saved before the push, so it is only ever sent once
     account.snapshot(a, now, vas_px)
     try:
         put("system", account.DOC, a)
@@ -127,6 +130,11 @@ def run(now=None):
 
     for t in done:
         print(now.astimezone(SYD).strftime("%H:%M"), t["side"], t["ticker"], t["shares"], f"${t['price']:,.2f}", t["reason"])
+        if t["side"] == "SELL" and t.get("how") == "stop":
+            notify.sold(t)
+    for p in lock:
+        print("Lock in profit:", p["ticker"], f"stop now ${p['stop']:,.2f}")
+        notify.lock_profit(p)
     v = account.value(a)
     for r in new:
         print("Signal:", r["id"], r["shares"], "shares")

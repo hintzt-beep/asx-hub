@@ -78,7 +78,7 @@ def buy(a, rec, px, now):
     a["cash"] -= cost + f
     a["fees_paid"] += f
     a["positions"].append({"ticker": rec["ticker"], "shares": shares, "entry": fill, "entry_px": px, "fees": f,
-                           "stop": rec["stop"], "target": rec.get("target"), "trail": rec.get("trail"), "hold_days": rec.get("hold_days"),
+                           "stop": rec["stop"], "stop0": rec["stop"], "target": rec.get("target"), "trail": rec.get("trail"), "hold_days": rec.get("hold_days"),
                            "high": px, "mark": px, "opened": now.isoformat(), "checked": now.isoformat(), "rec_id": rec["id"],
                            "reason": rec["reason"], "rule": rec.get("rule_id")})
     t = {"time": now.isoformat(), "side": "BUY", "ticker": rec["ticker"], "price": fill, "shares": shares, "fee": f,
@@ -97,7 +97,7 @@ def sell(a, pos, px, reason, now, how):
     a["fees_paid"] += f
     a["positions"].remove(pos)
     t = {"time": now.isoformat(), "side": "SELL", "ticker": pos["ticker"], "price": fill, "shares": pos["shares"], "fee": f,
-         "reason": reason, "pnl": round(pnl, 2), "how": how, "opened": pos["opened"]}
+         "reason": reason, "pnl": round(pnl, 2), "how": how, "opened": pos["opened"], "rec_id": pos.get("rec_id")}
     a["trades"].append(t)
     return t
 
@@ -116,6 +116,8 @@ def protect(a, pos, df, now):
         pos["high"] = max(pos["high"], float(r["High"]))
         if pos.get("trail"):
             pos["stop"] = max(pos["stop"], pos["high"] * (1 - pos["trail"]))
+            if pos["stop"] > pos.get("stop0", pos["stop"]) + 1e-9:
+                pos["trail_on"] = True  # the trailing stop has taken over: time to lock in profit
         if i < len(rows) - 1:
             pos["checked"] = ts.isoformat()  # the newest bar is still forming, so look at it again next run
     return None

@@ -59,6 +59,9 @@ swap to a 20% trailing stop once the price is ~19% up.
 no new buys after a 3% down day or while 15% below the peak, no trade if fees > 2%, limit = entry + 2%.
 
 ## Done
+- 8 Dec 2026: History tab lists every handled signal; tap for the plan, your decision time, the fill, and the open or closing result.
+  Instant phone alerts for stop-loss/trailing-stop sales ("SOLD") and when the trailing stop takes over ("LOCK IN PROFIT", once per
+  position), with CommSec steps. Sells now carry the buy's rec_id.
 - 8 Dec 2026, Phase 1 of the rework: removed crypto (race, lab, backtest, Coach), the Insiders tab, the login, the multi-bot race,
   bots, Coach's Picks, Hall of Fame, the shadow bot and the AI risk manager; added the modules above and a single A$10,000 account
   vs Buy and Hold VAS; interim app screens.

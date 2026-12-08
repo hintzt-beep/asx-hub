@@ -85,6 +85,31 @@ def recommendation(r, acct_value):
     return push(title, body, "chart_with_upwards_trend" if r["side"] == "BUY" else "chart_with_downwards_trend", "high")
 
 
+def sold(t):
+    c = code(t["ticker"])
+    kind = "trailing stop" if "Trailing" in t["reason"] else "stop loss"
+    body = "\n".join([f"Your {kind} sold {t['shares']} shares at ${t['price']:,.2f} (paper account).",
+                       f"Result after fees: {'+' if t['pnl'] >= 0 else '-'}${abs(t['pnl']):,.2f}",
+                       "",
+                       "If you traded this for real:",
+                       f"1. Open CommSec and check your stop order on {c} has filled",
+                       "2. Check the position is closed and nothing is left over"])
+    return push(f"IRON PAW - SOLD - {c}", body, "money_with_wings" if t["pnl"] >= 0 else "red_circle", "high")
+
+
+def lock_profit(pos):
+    c = code(pos["ticker"])
+    mark = pos.get("mark", pos["entry"])
+    up = (mark / pos["entry"] - 1) * 100
+    body = "\n".join([f"{c} is up {up:.0f}% since you bought at ${pos['entry']:,.2f} (now about ${mark:,.2f}).",
+                       f"The trailing stop has taken over: it's now ${pos['stop']:,.2f} and rises as the price climbs, locking in profit.",
+                       "",
+                       "If you traded this for real:",
+                       f"1. Open CommSec and cancel your stop-loss order on {c}",
+                       f"2. Add a {pos['trail'] * 100:g}% trailing stop conditional order (or a stop at ${pos['stop']:,.2f}) and check it's accepted"])
+    return push(f"IRON PAW - LOCK IN PROFIT - {c}", body, "lock", "high")
+
+
 def summary(value, vas_pct, my_pct, waiting, trades_today, stopped_today):
     lines = [f"Account ${value:,.2f} ({my_pct:+.2f}%)" + (f" vs VAS {vas_pct:+.2f}%" if vas_pct is not None else "")]
     for t in trades_today:

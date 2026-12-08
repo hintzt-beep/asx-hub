@@ -247,6 +247,32 @@ class Engine(unittest.TestCase):
         self.assertLess(sell["pnl"], 0)
         self.assertGreater(sell["pnl"], -r["max_loss"] - 0.01)
 
+    def test_lock_profit_then_trailing_sale_alerts(self):
+        start = syd(2026, 12, 9, 10, 0)
+        a = account.new_account(start, 100.0)
+        rec = {"id": "r1", "ticker": "BHP.AX", "shares": 20, "stop": 95.0, "trail": 0.20, "reason": "test"}
+        account.buy(a, rec, 100.0, start)
+        DB["system/ironpaw_account"] = a
+        DB["system/active_rule"] = dict(LIVE_RULE, paused=True)
+
+        def bars(t0, prices):
+            idx = [pd.Timestamp(t0 + timedelta(minutes=5 * k)) for k in range(len(prices))]
+            return pd.DataFrame({"Open": prices, "High": prices, "Low": prices, "Close": prices}, index=idx)
+        t1 = start + timedelta(minutes=30)
+        self.run_at(t1 + timedelta(minutes=60), price=125.0, intraday={"BHP.AX": bars(t1, [110.0, 120.0, 125.0, 125.0])}, open_=True)
+        titles = [t for t, _ in self.pushes.sent]
+        self.assertEqual(titles.count("IRON PAW - LOCK IN PROFIT - BHP"), 1)
+        pos = DB["system/ironpaw_account"]["positions"][0]
+        self.assertAlmostEqual(pos["stop"], 100.0)  # 20% below the 125 high, so the stop has risen from 95 to 100
+        self.run_at(t1 + timedelta(minutes=65), price=125.0, intraday={"BHP.AX": bars(t1, [110.0, 120.0, 125.0, 125.0])}, open_=True)
+        self.assertEqual([t for t, _ in self.pushes.sent].count("IRON PAW - LOCK IN PROFIT - BHP"), 1)  # only once
+        t2 = t1 + timedelta(minutes=20)
+        self.run_at(t2 + timedelta(minutes=60), price=95.0, intraday={"BHP.AX": bars(t1, [110.0, 120.0, 125.0, 125.0, 99.0, 95.0])}, open_=True)
+        self.assertIn("IRON PAW - SOLD - BHP", [t for t, _ in self.pushes.sent])
+        self.assertEqual(DB["system/ironpaw_account"]["positions"], [])
+        body = dict(self.pushes.sent)["IRON PAW - SOLD - BHP"]
+        self.assertIn("trailing stop sold 20 shares", body)
+
     def test_reject_and_expiry(self):
         eve = syd(2026, 12, 8, 17, 0)
         _, recs = self.run_at(eve)
