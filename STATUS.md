@@ -59,6 +59,10 @@ swap to a 20% trailing stop once the price is ~19% up.
 no new buys after a 3% down day or while 15% below the peak, no trade if fees > 2%, limit = entry + 2%.
 
 ## Done
+- 8 Dec 2026: Android app (APK) in `android/`: a full-screen WebView onto the Streamlit app, bear icon, fixed signing key (`android/ironpaw.keystore`,
+  so updates install over the top), built by `.github/workflows/apk.yml` onto the `apk` branch. Download:
+  https://github.com/hintzt-beep/asx-hub/raw/apk/IronPaw.apk. It answers `ironpaw://open`, which the alerts' "Open Iron Paw" button uses.
+  Don't share it until logins exist: it contains the app link and the app has no login.
 - 8 Dec 2026: History tab lists every handled signal; tap for the plan, your decision time, the fill, and the open or closing result.
   Instant phone alerts for stop-loss/trailing-stop sales ("SOLD") and when the trailing stop takes over ("LOCK IN PROFIT", once per
   position), with CommSec steps. Sells now carry the buy's rec_id.
@@ -78,6 +82,6 @@ no new buys after a 3% down day or while 15% below the peak, no trade if fees > 
 
 ## Next steps
 - Phase 2: screens as in the approved mock-up (bottom nav, Settings screen for the risk limits, risk/reward bar).
-- Optional secret `IRONPAW_URL` (the app's address) for the "Open Iron Paw" alert button.
+- Alert buttons open the Android app via ironpaw://open (no secret needed; `IRONPAW_URL` would override it with a web link).
 - Choosing a new active rule from the lab is manual for now (write `system/active_rule`).
 - Rotate the Supabase key (exposed in chat earlier).

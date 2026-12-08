@@ -1,7 +1,7 @@
 """Notifier agent: phone alerts through ntfy. One alert per recommendation waiting for approval, one short daily summary.
 
 No AI. Never sends an alert for a draft the risk check vetoed. A failed push never breaks a run.
-Env: NTFY_TOPIC_TY (the topic), IRONPAW_URL (optional: the app's address, for the "Open Iron Paw" button).
+Env: NTFY_TOPIC_TY (the topic). The "Open Iron Paw" button opens the Android app (ironpaw://open); IRONPAW_URL can override it.
 """
 import os
 import urllib.request
@@ -10,6 +10,7 @@ from datetime import datetime
 from data import SYD, code
 
 COMMSEC_URL = "https://www.commsec.com.au/"
+APP_LINK = "ironpaw://open"   # answered only by the Iron Paw Android app
 
 
 def push(title, body, tags="bell", priority="default", actions=True):
@@ -18,11 +19,8 @@ def push(title, body, tags="bell", priority="default", actions=True):
         print("No ntfy topic set, not sent:", title)
         return False
     headers = {"Title": title, "Tags": tags, "Priority": priority}
-    if actions:
-        btn = [f"view, Open CommSec, {COMMSEC_URL}"]
-        if os.environ.get("IRONPAW_URL"):
-            btn.insert(0, f"view, Open Iron Paw, {os.environ['IRONPAW_URL']}")
-        headers["Actions"] = "; ".join(btn)
+    if actions:  # ironpaw://open opens the Iron Paw Android app; IRONPAW_URL (optional) overrides it with a web link
+        headers["Actions"] = f"view, Open Iron Paw, {os.environ.get('IRONPAW_URL') or APP_LINK}; view, Open CommSec, {COMMSEC_URL}"
     try:
         req = urllib.request.Request(f"https://ntfy.sh/{topic}", data=body.encode("utf-8"), headers=headers)
         urllib.request.urlopen(req, timeout=15)

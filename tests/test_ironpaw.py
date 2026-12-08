@@ -320,6 +320,14 @@ class Alerts(unittest.TestCase):
             notify.urllib.request.Request, notify.urllib.request.urlopen = old, old_open
         self.assertIn("Open Iron Paw, https://example.streamlit.app", sent["Actions"])
         self.assertIn("Open CommSec", sent["Actions"])
+        os.environ.pop("IRONPAW_URL")
+        REAL_PUSH_NO_URL = REAL_PUSH
+        notify.urllib.request.Request, notify.urllib.request.urlopen = R, lambda *a, **k: None
+        try:
+            REAL_PUSH_NO_URL("x", "y")
+        finally:
+            notify.urllib.request.Request, notify.urllib.request.urlopen = old, old_open
+        self.assertIn("Open Iron Paw, ironpaw://open", sent["Actions"])
 
 
 

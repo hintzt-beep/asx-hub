@@ -53,6 +53,14 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        if (intent != null && intent.getData() != null && "ironpaw".equals(intent.getData().getScheme())) {
+            web.loadUrl(BuildConfig.APP_URL);  // opened from an alert: show the latest signals
+        }
+    }
+
+    @Override
     protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
         web.saveState(out);
