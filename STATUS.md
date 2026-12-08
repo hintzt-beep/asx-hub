@@ -19,9 +19,9 @@ One job per agent; each hands its output to the next and none can do another's j
 | Engine | `alerter.py` | every 5 minutes: applies decisions, fills approved trades while the ASX is open, runs stops, triggers the evening scan, saves, alerts | no |
 | App | `dashboard.py` | Home, Signals (Approve/Reject), Positions, History, Lab & Coach. Writes only `system/decisions` and Coach approvals | no |
 
-Supabase (owner `system`): `paper_account`, `recommendations`, `decisions` (app only), `settings` (optional, risk.DEFAULTS otherwise),
+Supabase (owner `system`): `ironpaw_account`, `recommendations`, `decisions` (app only), `settings` (optional, risk.DEFAULTS otherwise),
 `active_rule` (optional, scanner.DEFAULT_RULE otherwise), `backtest_results`, `lab_results`, `coach_reports`.
-Old race data (`race_stocks`, `race_crypto`, `hall_of_fame`, `shadow_log`, holdings) is left in Supabase, unused.
+Old data (`paper_account` from the first paper bot, `race_stocks`, `race_crypto`, `hall_of_fame`, `shadow_log`, holdings) is left in Supabase, unused.
 
 ### Recommendation flow
 1. Evening scan on finished daily bars -> draft -> risk check -> `pending` + phone alert (vetoed drafts are listed in the app, never alerted).

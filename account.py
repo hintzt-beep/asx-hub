@@ -13,7 +13,7 @@ START_CASH = 10000.0
 SLIP = 0.001                    # 0.1% against us on every fill
 MAX_TRADE = 10000.0             # the CommSec tiers we were given stop at $10,000
 HISTORY_EVERY = timedelta(minutes=30)
-DOC = "paper_account"
+DOC = "ironpaw_account"   # its own name: an older "paper_account" from the first paper bot is left as it was
 
 
 def commsec(amount):

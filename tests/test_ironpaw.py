@@ -192,7 +192,7 @@ class Engine(unittest.TestCase):
         alerter.Market = lambda: m
         alerter.asx_open = lambda n: open_
         alerter.run(now)
-        return DB["system/paper_account"], DB["system/recommendations"]["items"]
+        return DB["system/ironpaw_account"], DB["system/recommendations"]["items"]
 
     def test_full_flow(self):
         eve = syd(2026, 12, 8, 17, 0)
