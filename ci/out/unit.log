@@ -1,0 +1,12 @@
+...............................
+----------------------------------------------------------------------
+Ran 31 tests in 2.640s
+
+OK
+Signal: 2026-12-08-BHP-BUY 22 shares
+10:35 BUY BHP.AX 22 $69.98 RSI is 3 (under 35 means it has been sold hard). Rule: Buy when RSI is under 35. Exit: stop 5%, no time limit.
+10:50 SELL BHP.AX 22 $66.34 Stop loss hit at $66.41: your stop-loss order sold it to cap the loss.
+Lock in profit: BHP.AX stop now $100.00
+11:50 SELL BHP.AX 20 $98.90 Trailing stop hit at $99.00: your stop-loss order sold it to cap the loss.
+Signal: 2026-12-08-BHP-BUY 22 shares
+Signal: 2026-12-08-BHP-BUY 22 shares
