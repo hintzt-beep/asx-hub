@@ -45,6 +45,9 @@ LAB BUG FIXED 8 Dec: same-day entries were ordered by exit day (peeking at the f
 Every lab result before 8 Dec (ASX and crypto) was inflated by it; it exploded with 200 shares (+5,185% practice). Ties now use a
 neutral hash of share + day (test: LabNoPeeking). Also added a point-in-time tradeability filter (price $1+, 60-day median turnover
 $5M+ a day) to every lab rule, the rotation and the live scanner, to limit survivorship bias from using today's ASX 200 list.
+Corrected wide run (8 Dec; ASX 200, Jun 2015 to Dec 2026, split Jul 2023): rule grid 2 survivors of 8,208 (luck alone ~4), 0 sturdy;
+rotation 0 of 18 survived (the best made +152% on the test but -15% in practice, worst drop 55%). Buy and Hold VAS: +76.8% practice,
++39.4% test. Conclusion: no sturdy rule beats holding VAS on ASX shares. Buy signals stay paused; the lab reruns every Saturday.
 
 ### Risk defaults (risk.DEFAULTS)
 1% of the account at risk per trade (fees included), max 25% in one share, max 4 open (incl. waiting), max 50% in one sector,
