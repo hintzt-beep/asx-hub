@@ -46,6 +46,7 @@ MAX_OPEN = 4
 START_CASH = 5000.0
 MIN_TRADES_PRACTICE, MIN_TRADES_TEST, MAX_DD = 20, 8, 35.0
 LUCK_PCTL, SHUFFLES, FINALISTS = 95, 40, 200
+STURDY_SHIFTS, STURDY_STEP, STURDY_SHARE = 10, 5, 0.8   # rerun each survivor from 10 start dates, 5 trading days apart
 PROMISING_RATIO, PROMISING_MIN = 5, 5   # "promising" needs 5x more survivors than luck predicts, and at least 5      # each finalist is compared with 40 copies of itself whose buy days are shifted at random
 
 from data import STOCKS  # noqa: E402  the one ASX list the scanner also uses
@@ -269,8 +270,8 @@ def init_worker(payload):
     G.update(payload)
 
 
-def run_one(job):
-    sid, fam, p, regime, ex, seed = job
+def all_trades(fam, p, regime, ex, seed=0, sid=0):
+    """Every trade the rule makes on every share: (entry_day, exit_day, entry_px, exit_px)."""
     all_tr = []
     for t, d in G["data"].items():
         sig = signal(d["F"], fam, p, regime)
@@ -282,6 +283,12 @@ def run_one(job):
                 sig[200:] = np.roll(sig[200:], int(rng.integers(50, n - 50)))
         idx = d["idx"]
         all_tr += [(idx[a], idx[b], pa, pb) for a, b, pa, pb in trades_for(d, sig, ex)]
+    return all_tr
+
+
+def run_one(job):
+    sid, fam, p, regime, ex, seed = job
+    all_tr = all_trades(fam, p, regime, ex, seed, sid)
     res = {}
     for mode_name, mode in G["fees"].items():
         md = mode if mode is not None else "commsec"
@@ -379,8 +386,35 @@ def run_market(key, prices, workers, limit=None):
     secs = time.time() - started
     out = {"name": m["name"], "tickers": len(data), "period": {"start": day_s(t0), "split": day_s(split), "mid": day_s(mid), "end": day_s(t1 - 1)},
            "seconds": round(secs), "tested": len(grid), "fees": {}}
+    init_worker(payload)  # the sturdiness check runs here in the main process
     for mode_name in m["fees"]:
-        out["fees"][mode_name] = select(results, luck, meta, mode_name, bh_all[mode_name])
+        out["fees"][mode_name] = sel = select(results, luck, meta, mode_name, bh_all[mode_name])
+        md = m["fees"][mode_name] if m["fees"][mode_name] is not None else "commsec"
+        for c in sel["survivors"]:
+            c["sturdiness"] = sturdiness(c, days, split, t1, bench, md)
+        sel["survivors"].sort(key=lambda c: (not c["sturdiness"]["sturdy"], -min(c["sturdiness"]["practice"], c["sturdiness"]["test"])))
+        sel["counts"]["sturdy"] = sum(1 for c in sel["survivors"] if c["sturdiness"]["sturdy"])
+        sel["survivors"] = sel["survivors"][:15]
+    return out
+
+
+def sturdiness(card, days, split, t1, bench, md):
+    """Rerun a survivor from 10 start dates (5 trading days apart) in both periods. A sturdy rule beats Buy and Hold from at
+    least 8 of 10 starts in practice AND in the unseen test: its result doesn't hinge on which few trades happen to fit."""
+    tr = all_trades(card["family"], card["params"], card["regime"], card["exit"])
+    i_split = int(np.searchsorted(days, split))
+    end = pd.Timestamp(day_s(t1 - 1)) + pd.Timedelta(days=1)
+    wins = {"practice": 0, "test": 0}
+    for k in range(STURDY_SHIFTS):
+        for name, i0, stop_ in (("practice", k * STURDY_STEP, split), ("test", i_split + k * STURDY_STEP, t1)):
+            if i0 >= len(days) or days[i0] >= stop_:
+                continue
+            start = int(days[i0])
+            mine = portfolio(tr, md, start, stop_)["return_pct"]
+            bh = buy_and_hold(bench, md, pd.Timestamp(day_s(start)), pd.Timestamp(day_s(stop_)) if name == "practice" else end)
+            wins[name] += mine > (bh if bh is not None else 0.0)
+    out = {k: round(v / STURDY_SHIFTS, 2) for k, v in wins.items()}
+    out["sturdy"] = bool(out["practice"] >= STURDY_SHARE and out["test"] >= STURDY_SHARE)
     return out
 
 
@@ -461,7 +495,7 @@ def select(results, luck, meta, mode_name, bh):
     return {"fee_name": FEE_NAMES[mode_name], "buy_and_hold": bh, "verdict": verdict,
             "counts": {"tested": len(real), "passed_practice": len(practice_ok), "finalists": len(finalists), "beat_buy_and_hold_in_test": len(beat_bh),
                        "survived": len(survivors), "expected_by_luck": expected},
-            "survivors": [card(s, r) for s, r in survivors[:15]],
+            "survivors": [card(s, r) for s, r in survivors[:40]],  # trimmed to 15 after the sturdiness check
             "practice_stars_that_failed": [card(s, r) for s, r in finalists if not passes_test(s, r)][:5],
             "best_by_family": fams}
 
@@ -485,6 +519,8 @@ def summary(res):
                 head += f" Buy and Hold made {bh['test']:+.1f}% in the test period."
             lines.append(head)
             lines.append("  " + VERDICT[r["verdict"]])
+            if c.get("sturdy") is not None:
+                lines.append(f"  Sturdy (beats Buy and Hold from 8+ of 10 start dates in both periods): {c['sturdy']} of {c['survived']}.")
             if r["survivors"]:
                 s = r["survivors"][0]
                 lines.append(f"  Best: {s['plain']} Test {s['test']['return_pct']:+.1f}% over {s['test']['trades']} trades, worst drop {s['test']['max_drop_pct']:.0f}%.")
