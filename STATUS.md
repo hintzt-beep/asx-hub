@@ -59,6 +59,18 @@ swap to a 20% trailing stop once the price is ~19% up.
 no new buys after a 3% down day or while 15% below the peak, no trade if fees > 2%, limit = entry + 2%.
 
 ## Done
+- 8 Dec 2026 (evening): Crypto section (`crypto.py`, Crypto page): its own A$5,000 paper account vs Buy and Hold Bitcoin, live while
+  the app is open (refreshes every minute, `st.fragment(run_every=60)`), no phone alerts. Rule = best sturdy survivor of the lab's
+  new 1-hour crypto market: buy a coin after a 10%+ drop over 10 hourly bars; stop 5%; sell after 8 hours. Lab: practice +6.87% (89
+  trades) vs BTC -32.9%; test +7.17% (27 trades, worst drop 2.8%) vs BTC -35.4%; 68 survivors vs ~8.8 by luck, sturdy. Small edge in a
+  falling market. CoinSpot Markets 0.1% fee + 0.1% slippage. Tap "Buy now" fills at once (skipped if the price ran >1% above the
+  signal); stops fill from 5-minute bars (by the app while open, by the 5-minute engine otherwise: `alerter.run_crypto`, which stays
+  out while the app saved in the last 3 min); "Sell now" any time, and highlighted at the 8-hour limit. Limits: 1% risk per trade,
+  25% max per coin, 4 open, 5% daily loss limit, 15% loss brake. The lab now also tests `crypto_15m` (60 days) and `crypto_1h`
+  (2 years) markets with intraday exits (`--markets` to run a subset; partial runs keep the other markets' results).
+- Home redesigned (option B, "Needs you first"): tap rows for waiting signals and lock-in-profit, one-line value vs VAS, holdings,
+  a Crypto row. Fixed bottom menu (Home, Signals, Crypto, Positions, History, Lab) via `st.segmented_control`; risk panel moved to
+  Positions. Checked with real Streamlit screenshots on GitHub (real crypto prices).
 - 8 Dec 2026: Android app (APK) in `android/`: a full-screen WebView onto the Streamlit app, bear icon, fixed signing key (`android/ironpaw.keystore`,
   so updates install over the top), built by `.github/workflows/apk.yml` onto the `apk` branch. Download:
   https://github.com/hintzt-beep/asx-hub/raw/apk/IronPaw.apk. It answers `ironpaw://open`, which the alerts' "Open Iron Paw" button uses.
