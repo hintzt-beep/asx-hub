@@ -10,7 +10,7 @@ android {
         targetSdk 34
         versionCode((System.getenv("GITHUB_RUN_NUMBER") ?: "1") as int)   // goes up every build, so a new APK installs as an update
         versionName "1.0." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
-        buildConfigField "String", "APP_URL", "\"https://asx-app-ynwqqfxlbwqhbiwsggjc6e.streamlit.app/\""
+        buildConfigField "String", "APP_URL", "\"https://asx-app-ynwqqfxlbwqhbiwsggjc6e.streamlit.app/?embed=true\""  // embed mode hides Streamlit Cloud's badges and top bar
     }
     buildFeatures { buildConfig true }
     signingConfigs {
