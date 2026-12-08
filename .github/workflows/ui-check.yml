@@ -1,0 +1,28 @@
+name: ui-check
+on:
+  push:
+    branches: [ui-check]
+    paths-ignore: ["ci/out/**"]
+permissions:
+  contents: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -q -r requirements.txt numpy playwright && python -m playwright install --with-deps chromium > /dev/null
+      - run: python -m unittest tests.test_ironpaw tests.test_crypto > unit.log 2>&1 || true
+      - run: python ci/live_crypto.py > live.log 2>&1 || true
+      - run: FAKE_DB=/tmp/ui_db.json python ci/seed.py > seed.log 2>&1 || true
+      - run: |
+          FAKE_DB=/tmp/ui_db.json streamlit run ci/run_app.py --server.headless true > app.log 2>&1 &
+          sleep 15
+          FAKE_DB=/tmp/ui_db.json python ci/shoot.py > shoot.log 2>&1 || true
+      - if: always()
+        run: |
+          mkdir -p ci/out && cp -r shots/. ci/out/ 2>/dev/null; cp *.log live_crypto.json ci/out/ 2>/dev/null
+          git config user.name ci && git config user.email ci@example.com
+          git add -f ci/out && git commit -qm "ci results" && git push

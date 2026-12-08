@@ -10,6 +10,7 @@ import streamlit as st
 from streamlit_autorefresh import st_autorefresh
 
 import account
+import crypto
 import data
 import risk
 import scanner
@@ -193,58 +194,69 @@ def decide(rec_id, decision):
         st.error("Couldn't save that. Try again.")
 
 
-# ---------- Header ----------
+# ---------- Header and menu ----------
 open_now = asx_open(NOW)
-st.markdown(f'<div class="row" style="justify-content:flex-start; gap:10px; margin-bottom:6px">{BEAR_SVG}<div><div class="brand">{APP_NAME}</div>'
-            f'<div class="sub">{NOW.astimezone(SYD).strftime("%a %d %b, %H:%M")}</div></div>'
+PAGES = ["Home", "Signals", "Crypto", "Positions", "History", "Lab"]
+if st.session_state.get("nav") not in PAGES:
+    st.session_state["nav"] = "Home"
+page = st.session_state["nav"]
+
+
+def go_to(p):
+    st.session_state["nav"] = p
+
+
+st.markdown(f'<div class="row" style="justify-content:flex-start; gap:10px; margin-bottom:2px">{BEAR_SVG}<div class="brand">{APP_NAME}</div>'
             f'<span class="chip" style="margin-left:auto">PAPER</span></div>'
-            f'<div class="chips"><span class="chip"><span class="dot" style="background:{GREEN if open_now else GREY}"></span>'
-            f'ASX {"open" if open_now else "closed"}</span><span class="chip">Prices delayed about 20 min</span></div>', unsafe_allow_html=True)
+            f'<div class="sub" style="margin:0 0 10px 2px"><span class="dot" style="background:{GREEN if open_now else GREY}"></span>'
+            f'ASX {"open" if open_now else "closed"} · prices delayed about 20 min · {NOW.astimezone(SYD).strftime("%a %d %b, %-I:%M%p").replace("AM", "am").replace("PM", "pm")}</div>',
+            unsafe_allow_html=True)
 
 if A is None:
     st.markdown('<div class="card">The paper account starts on the engine&#39;s next run (every few minutes). Check back shortly.</div>', unsafe_allow_html=True)
     st.stop()
 
 waiting = [r for r in RECS if status_of(r) == "pending"]
-home, sig, pos, hist, lab_tab = st.tabs(["Home", f"Signals ({len(waiting)})" if waiting else "Signals", "Positions", "History", "Lab & Coach"])
 
-# ---------- Home ----------
-with home:
+# ---------- Home: what needs you first ----------
+if page == "Home":
     v = account.value(A)
     last_b = next((x["b"] for x in reversed(A.get("history", [])) if x.get("b")), None)
     vas = account.pct(last_b) if last_b else None
-    st.markdown(f'<div class="hero"><div class="sub">Account value</div><div class="big">${v:,.2f}</div>'
-                f'<div class="row" style="margin-top:6px">{money(v - account.START_CASH)} <span class="mono">({account.pct(v):+.2f}%)</span>'
-                f'<span class="sub" style="margin-left:auto">from ${account.START_CASH:,.0f}</span></div>'
-                + (f'<div class="sub" style="margin-top:4px">Buy and Hold VAS: {vas:+.2f}%</div>' if vas is not None else "") + '</div>',
-                unsafe_allow_html=True)
-    hh = A.get("history", [])
-    if len(hh) > 1:
-        df = pd.DataFrame(hh)
-        df["t"] = pd.to_datetime(df["t"]).dt.tz_convert(SYD)
-        fig = go.Figure()
-        if df["b"].notna().any():
-            fig.add_scatter(x=df["t"], y=df["b"], name="Buy and Hold VAS", line=dict(color=GREY, width=1.5, dash="dot"))
-        fig.add_scatter(x=df["t"], y=df["v"], name="Iron Paw", line=dict(color=GREEN, width=2))
-        grid = dict(gridcolor="#1A201C", zeroline=False)
-        fig.update_layout(height=220, margin=dict(l=6, r=6, t=6, b=6), paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
-                          font=dict(color="#858D86", size=11), legend=dict(orientation="h", y=1.1, x=0), hovermode="x unified",
-                          xaxis=grid, yaxis=dict(tickprefix="$", **grid))
-        st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
+    locks = [p for p in A["positions"] if p.get("trail_on")]
+    queued = [r for r in RECS if status_of(r) == "approved"]
+    st.markdown('<div class="label">Needs you</div>', unsafe_allow_html=True)
+    with st.container(key="needs"):
+        if not (waiting or locks):
+            st.markdown('<div class="card sub">Nothing needs you right now. New share signals arrive after 4:30pm on trading days.</div>',
+                        unsafe_allow_html=True)
+        for r in waiting:
+            detail = (f'{r["shares"]} shares · risk ${r["max_loss"]:,.0f}' if r["side"] == "BUY"
+                      else f'est. {"+" if r["est_pnl"] >= 0 else "-"}${abs(r["est_pnl"]):,.0f}')
+            st.button(f'{r["side"]}  {data.code(r["ticker"])}    {detail}  ›', key="n-" + r["id"], on_click=go_to, args=("Signals",), width="stretch")
+        for p in locks:
+            up = (p.get("mark", p["entry"]) / p["entry"] - 1) * 100
+            st.button(f'LOCK  {data.code(p["ticker"])}    up {up:.0f}%, raise your stop  ›', key="l-" + p["ticker"], on_click=go_to,
+                      args=("Positions",), width="stretch")
+    if queued:
+        st.markdown(f'<div class="sub" style="margin:4px 2px">{len(queued)} approved, waiting to fill when the ASX opens.</div>', unsafe_allow_html=True)
     day = account.day_change(A, NOW)
-    big = max((p["shares"] * p.get("mark", p["entry"]) for p in A["positions"]), default=0)
-    st.markdown(f'<div class="kpis"><div class="kpi"><div class="sub">Waiting for you</div><div class="num">{len(waiting)} signal{"s" if len(waiting) != 1 else ""}</div></div>'
-                f'<div class="kpi"><div class="sub">Open positions</div><div class="num">{len(A["positions"])}</div></div>'
-                f'<div class="kpi"><div class="sub">Cash</div><div class="num">${A["cash"]:,.2f}</div></div>'
-                f'<div class="kpi"><div class="sub">Today</div><div class="num">{money(day)}</div></div></div>'
-                f'<div class="label">Risk today</div><div class="card">'
-                + line("Daily loss limit", f'${max(-day, 0):,.0f} of ${SETTINGS["daily_loss_limit_pct"] / 100 * v:,.0f} used')
-                + line("Biggest position", f'{big / v * 100:.0f}% <span class="sub">(max {SETTINGS["max_position_pct"]:g}%)</span>')
-                + line("Risk per trade", f'{SETTINGS["risk_per_trade_pct"]:g}% of the account')
-                + line("Fees paid so far", f'${A["fees_paid"]:,.2f}') + '</div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="row" style="margin:16px 2px 2px"><span class="mono" style="font-size:1.7rem">${v:,.2f}</span>'
+                f'<span class="mono" style="color:{GREEN if v >= account.START_CASH else RED}">{account.pct(v):+.2f}%</span></div>'
+                f'<div class="sub" style="margin:0 2px 6px">' + (f'VAS {vas:+.2f}% · ' if vas is not None else "")
+                + f'cash ${A["cash"]:,.0f} · today {money(day)}</div>', unsafe_allow_html=True)
+    if A["positions"]:
+        st.markdown('<div class="label">Holding</div><div class="card">' + "".join(
+            f'<div class="mini"><b>{data.code(p["ticker"])}</b>{money((p.get("mark", p["entry"]) - p["entry"]) * p["shares"])}</div>'
+            for p in A["positions"]) + '</div>', unsafe_allow_html=True)
+    ca = load(crypto.DOC, None)
+    if ca:
+        cv = crypto.value(ca)
+        st.button(f'Crypto  ${cv:,.0f}  ({(cv / crypto.START_CASH - 1) * 100:+.1f}%)  ·  {len(ca["positions"])} open  ›', key="n-crypto",
+                  on_click=go_to, args=("Crypto",), width="stretch")
 
 # ---------- Signals ----------
-with sig:
+if page == "Signals":
     st.markdown(f'<div class="sub" style="margin-bottom:6px">Rule: {h(scanner.plain(RULE))} Evidence: {h(scanner.EVIDENCE.get(RULE.get("evidence", "weak"), ""))}</div>',
                 unsafe_allow_html=True)
     if RULE.get("paused"):
@@ -288,7 +300,7 @@ with sig:
                             unsafe_allow_html=True)
 
 # ---------- Positions ----------
-with pos:
+if page == "Positions":
     if not A["positions"]:
         st.markdown('<div class="card sub">No open positions.</div>', unsafe_allow_html=True)
     for p in A["positions"]:
@@ -300,6 +312,13 @@ with pos:
                     + line("Stop", f'${p["stop"]:,.2f}' + (' <span class="sub">trailing</span>' if p.get("trail") else ""))
                     + (line("Target", f'${p["target"]:,.2f}') if p.get("target") else "") + line("Opened", when(p["opened"])) + '</div>',
                     unsafe_allow_html=True)
+    v = account.value(A)
+    day = account.day_change(A, NOW)
+    big = max((p["shares"] * p.get("mark", p["entry"]) for p in A["positions"]), default=0)
+    st.markdown('<div class="label">Risk today</div><div class="card">'
+                + line("Daily loss limit", f'${max(-day, 0):,.0f} of ${SETTINGS["daily_loss_limit_pct"] / 100 * v:,.0f} used')
+                + line("Biggest position", f'{big / v * 100:.0f}% <span class="sub">(max {SETTINGS["max_position_pct"]:g}%)</span>')
+                + line("Risk per trade", f'{SETTINGS["risk_per_trade_pct"]:g}% of the account') + '</div>', unsafe_allow_html=True)
     s_ = account.stats(A)
     st.markdown('<div class="label">Track record</div><div class="card">' + line("Closed trades", s_["closed"])
                 + line("Win rate", f'{s_["wins"]} of {s_["closed"]} ({s_["win_rate"]:.0f}%)' if s_["closed"] else "no closed trades yet")
@@ -362,7 +381,7 @@ def signal_card(r):
             + (line("Note", h(r["note"])) if r.get("note") and res else "") + '</details>')
 
 
-with hist:
+if page == "History":
     handled = [r for r in reversed(RECS) if status_of(r) != "pending"][:60]
     st.markdown('<div class="label">Your signals · tap one for the details</div>', unsafe_allow_html=True)
     if not handled:
@@ -394,7 +413,7 @@ def coach_mark(report_id, sugg_id, status):
         st.error("Couldn't save that. Try again.")
 
 
-with lab_tab:
+if page == "Lab":
     st.markdown('<div class="label">Active rule</div>', unsafe_allow_html=True)
     ln = RULE.get("lab_numbers", {})
     st.markdown(f'<div class="card"><div>{h(scanner.plain(RULE))}</div><div class="sub" style="margin-top:6px">'
@@ -436,3 +455,139 @@ with lab_tab:
                 if c2.button("Dismiss", key="cd-" + s["id"], width="stretch"):
                     coach_mark(rep["id"], s["id"], "dismissed")
                     st.rerun()
+
+
+# ---------- Crypto: live while open (refreshes every minute), its own paper account, no phone alerts ----------
+@st.cache_data(ttl=55, show_spinner=False)
+def crypto_bars(interval, period):
+    return crypto.bars(data.CRYPTO, interval, period)
+
+
+@st.cache_data(ttl=55, show_spinner=False)
+def crypto_5m(tickers):
+    return crypto.bars(list(tickers), "5m", "2d") if tickers else {}
+
+
+def crypto_save(ca):
+    ca["app_saved"] = datetime.now(timezone.utc).isoformat()
+    put("system", crypto.DOC, ca)
+
+
+def cp(x):
+    """A crypto price in plain dollars: $150,234.50, $98.87, $0.2134."""
+    return f"${x:,.2f}" if x >= 1 else f"${x:,.4f}"
+
+
+@st.fragment(run_every=60)
+def crypto_page():
+    now = datetime.now(timezone.utc)
+    rule = load("crypto_rule", None) or crypto.DEFAULT_RULE
+    hourly = crypto_bars(rule["interval"], "60d")
+    btc = hourly.get(data.CRYPTO_BENCH)
+    btc_px = float(btc["Close"].iloc[-1]) if btc is not None and len(btc) else None
+    try:
+        ca = crypto.load_account(get, now, btc_px)
+    except Exception:
+        st.error("Couldn't load the crypto account. It retries in a minute.")
+        return
+    five = crypto_5m(tuple(sorted(p["ticker"] for p in ca["positions"])))
+    prices = {t: float(df["Close"].iloc[-1]) for t, df in {**hourly, **five}.items() if len(df)}
+    done = crypto.tick(ca, now, five, prices)
+    crypto.snapshot(ca, now, btc_px)
+    try:
+        crypto_save(ca)
+    except Exception:
+        st.warning("Couldn't save just now. It retries in a minute.")
+    for t in done:
+        st.toast(f'{crypto.code(t["ticker"])} sold: {t["reason"]} Result {"+" if t["pnl"] >= 0 else "-"}${abs(t["pnl"]):,.2f}')
+
+    cv, bv = crypto.value(ca), crypto.bench_value(ca, btc_px)
+    nxt = (pd.Timestamp(now).floor("h") + pd.Timedelta(hours=1)).tz_convert(SYD)
+    st.markdown(f'<div class="hero"><div class="row"><span class="sub">Crypto account (paper)</span><span class="sub">updated {now.astimezone(SYD).strftime("%-I:%M:%S%p").lower()}</span></div>'
+                f'<div class="big">${cv:,.2f}</div><div class="row" style="margin-top:4px">'
+                f'<span class="mono" style="color:{GREEN if cv >= crypto.START_CASH else RED}">{(cv / crypto.START_CASH - 1) * 100:+.2f}%</span>'
+                + (f'<span class="sub">Bitcoin {(bv / crypto.START_CASH - 1) * 100:+.2f}%</span>' if bv else "") + '</div></div>'
+                f'<div class="sub" style="margin:2px 2px 8px">Rule: {h(crypto.plain(rule))} {h(crypto.EVIDENCE.get(rule.get("evidence"), ""))} '
+                f'CoinSpot Markets fees (0.1%) and 0.1% slippage included. New signals can appear when each hour closes (next {nxt.strftime("%-I:%M%p").lower()}).</div>',
+                unsafe_allow_html=True)
+
+    sigs, vetoed = crypto.signals(rule, hourly, ca, now)
+    st.markdown('<div class="label">Signals</div>', unsafe_allow_html=True)
+    if not sigs:
+        st.markdown('<div class="card sub">No signal right now. This rule waits for a coin to drop 10% or more within 10 hours.</div>', unsafe_allow_html=True)
+    for s in sigs:
+        px = prices.get(s["ticker"], s["entry"])
+        st.markdown(f'<div class="card"><div class="row"><b style="font-size:1.2rem">{crypto.code(s["ticker"])}</b>{pill("BUY")}</div>'
+                    f'<div class="sub">Now about {cp(px)} · valid until {when(s["valid_until"])}</div>'
+                    f'<div style="margin:6px 0; font-size:0.9rem">{h(s["reason"])}</div>'
+                    + line("Buy", f'{s["shares"]:.6g} {crypto.code(s["ticker"])} · ${s["cost"]:,.2f}')
+                    + line("Stop loss", f'<span style="color:{RED}">{cp(s["stop"])}</span> (-{rule["exit"]["stop"] * 100:g}%)')
+                    + line("Sell by", f'{s["hold_bars"]} hours after buying' if s.get("hold_bars") else "the stop")
+                    + line("Max loss incl. fees", f'${s["max_loss"]:,.2f}') + '</div>', unsafe_allow_html=True)
+        if st.button(f'Buy {crypto.code(s["ticker"])} now', key="cb-" + s["id"], type="primary", width="stretch"):
+            if px > s["limit"]:
+                st.warning(f'The price has run to {cp(px)}, more than 1% above the signal. Skipped.')
+            else:
+                t, why_not = crypto.buy(ca, s, px, now)
+                if t:
+                    crypto_save(ca)
+                    st.toast(f'Bought {t["shares"]:.6g} {crypto.code(t["ticker"])} at {cp(t["price"])} (paper).')
+                    st.rerun(scope="fragment")
+                else:
+                    st.warning(why_not)
+
+    due = {p["ticker"] for p in crypto.time_exits(ca, now)}
+    if ca["positions"]:
+        st.markdown('<div class="label">Open</div>', unsafe_allow_html=True)
+    for p in list(ca["positions"]):
+        mark = p.get("mark", p["entry"])
+        gain = (mark - p["entry"]) * p["shares"]
+        st.markdown(f'<div class="card"><div class="row"><b style="font-size:1.1rem">{crypto.code(p["ticker"])}</b>'
+                    f'<span>{money(gain)} <span class="mono">({(mark / p["entry"] - 1) * 100:+.2f}%)</span></span></div>'
+                    + line("Holding", f'{p["shares"]:.6g} @ {cp(p["entry"])}') + line("Now", f'{cp(mark)}') + line("Stop", f'{cp(p["stop"])}')
+                    + (f'<div style="color:{AMBER}; margin-top:6px">Time is up: the rule sells now.</div>' if p["ticker"] in due else "")
+                    + '</div>', unsafe_allow_html=True)
+        if st.button(f'Sell {crypto.code(p["ticker"])} now', key="cs-" + p["ticker"], type="primary" if p["ticker"] in due else "secondary",
+                     width="stretch"):
+            t = crypto.sell(ca, p, mark, "Sold by you." if p["ticker"] not in due else "Time limit reached.", now, "approved")
+            crypto_save(ca)
+            st.toast(f'Sold {crypto.code(t["ticker"])}: {"+" if t["pnl"] >= 0 else "-"}${abs(t["pnl"]):,.2f} after fees (paper).')
+            st.rerun(scope="fragment")
+
+    if vetoed:
+        with st.expander(f"Held back by the risk limits ({len(vetoed)})"):
+            for x in vetoed:
+                st.markdown(f'<div class="mini"><b>{crypto.code(x["ticker"])}</b><span class="sub">{h(" ".join(x["veto"]))}</span></div>', unsafe_allow_html=True)
+    st_ = crypto.stats(ca)
+    trades = list(reversed(ca["trades"]))[:30]
+    st.markdown('<div class="label">Crypto trades</div><div class="card">'
+                + line("Closed", f'{st_["closed"]}' + (f' · won {st_["wins"]} ({st_["win_rate"]}%)' if st_["closed"] else ""))
+                + line("Profit/loss after fees", money(st_["realised"])) + line("Fees paid", f'${st_["fees"]:,.2f}')
+                + "".join(f'<div class="mini"><span>{pill(t["side"])} <b>{crypto.code(t["ticker"])}</b> @ {cp(t["price"])}<br>'
+                          f'<span class="sub">{when(t["time"])}{" · " + t["how"] if t.get("how") in ("stop", "target") else ""}</span></span>'
+                          f'<span>{money(t["pnl"]) if "pnl" in t else ""}</span></div>' for t in trades) + '</div>', unsafe_allow_html=True)
+
+
+if page == "Crypto":
+    crypto_page()
+
+# ---------- Bottom menu ----------
+st.markdown("""<style>
+.block-container {padding-bottom: 96px !important;}
+.st-key-navbar {position: fixed; bottom: 0; left: 0; right: 0; z-index: 999; background: #0B0E0C; border-top: 1px solid #2A322C;
+  padding: 8px 6px calc(8px + env(safe-area-inset-bottom));}
+.st-key-navbar .stElementContainer, .st-key-navbar [data-testid="stButtonGroup"] {width: 100% !important;}
+.st-key-navbar [role="radiogroup"] {display: flex !important; width: 100% !important; max-width: none !important; min-width: 100% !important; flex: 1 1 auto !important; flex-wrap: nowrap !important; gap: 0 !important;}
+.st-key-navbar [role="radio"] {flex: 1 1 0 !important; width: auto !important; min-width: 0 !important; max-width: none !important; padding: 8px 0 !important; border-radius: 0 !important; clip-path: none !important;
+  background: transparent !important; border: none !important; box-shadow: none !important;}
+.st-key-navbar [role="radio"] * {max-width: none !important; overflow: visible !important; text-overflow: clip !important;}
+.st-key-navbar [role="radio"] > div {width: 100%; justify-content: center;}
+.st-key-navbar [role="radio"] p {font-size: 0.7rem !important; white-space: nowrap; color: #858D86; letter-spacing: 0; text-align: center;}
+.st-key-navbar [role="radio"][aria-checked="true"] p {color: #9BFF57; text-shadow: 0 0 8px rgba(155,255,87,0.6); font-weight: 700;}
+.st-key-needs button {justify-content: flex-start; text-align: left; background: #111512; border: 1px solid #2A322C; margin-bottom: 2px;
+  font-family: 'Share Tech Mono', monospace; letter-spacing: 0.02em; min-height: 48px;}
+.st-key-needs button p {text-align: left; width: 100%;}
+</style>""", unsafe_allow_html=True)
+with st.container(key="navbar"):
+    st.segmented_control("Menu", PAGES, key="nav", label_visibility="collapsed",
+                         format_func=lambda p: f"Signals {len(waiting)}" if p == "Signals" and waiting else p)

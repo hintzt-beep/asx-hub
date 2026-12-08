@@ -75,6 +75,16 @@ def fill_approved(a, recs, mkt, s, now, done):
             r["status"], r["note"] = "cancelled", why
 
 
+def run_crypto(now):
+    """Crypto stops and targets while the app is closed (the app handles them while it's open). No phone alerts."""
+    try:
+        import crypto
+        for t in crypto.engine_pass(get, put, now):
+            print("Crypto", t["side"], t["ticker"], f"${t['price']:,.4g}", t["reason"])
+    except Exception as e:
+        print("Crypto pass failed:", e)
+
+
 def run(now=None):
     now = now or datetime.now(timezone.utc)
     try:
@@ -157,5 +167,6 @@ def run(now=None):
 if __name__ == "__main__":
     if "--once" in sys.argv:
         run()
+        run_crypto(datetime.now(timezone.utc))
     else:
         print("Run with --once (GitHub Actions runs it every 5 minutes).")

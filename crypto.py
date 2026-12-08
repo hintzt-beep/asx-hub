@@ -11,7 +11,6 @@ from datetime import datetime, timedelta, timezone
 
 import pandas as pd
 
-import risk
 import strategy_lab as lab
 from data import CRYPTO, CRYPTO_BENCH, SYD
 
@@ -22,13 +21,23 @@ SLIP = 0.001
 HISTORY_EVERY = timedelta(minutes=15)
 BAR = {"15m": timedelta(minutes=15), "1h": timedelta(hours=1)}
 
-# The rule in use. Replaced by the best rule from the lab's crypto day-trading run (see STATUS.md).
+# The rule in use: the best sturdy survivor of the lab's 1-hour crypto market (run of 8 Dec 2026, Dec 2024 to Dec 2026).
+# Practice +6.87% (89 trades) while Bitcoin fell 32.9%; unseen test +7.17% (27 trades, worst drop 2.8%) while it fell 35.4%.
+# 68 survivors vs ~8.8 by luck; this one beat Bitcoin from 10 of 10 start dates in both periods. A small edge in a falling market.
 DEFAULT_RULE = {
-    "id": "crypto-breakout20-15m", "interval": "15m", "family": "breakout", "params": {"n": 20, "vol": 2}, "regime": "own",
-    "exit": {"stop": 0.02, "target": 0.04, "trail": None, "hold": 32}, "evidence": "unproven",
+    "id": "crypto-dip10-1h-stop5-8h", "interval": "1h", "family": "dip", "params": {"drop": 10, "tick": False}, "regime": "",
+    "exit": {"stop": 0.05, "target": None, "trail": None, "hold": 8}, "evidence": "sturdy, small",
+    "lab_numbers": {"practice_return_pct": 6.87, "practice_trades": 89, "test_return_pct": 7.17, "test_trades": 27, "test_worst_drop_pct": 2.8,
+                    "btc_practice_pct": -32.85, "btc_test_pct": -35.39},
 }
+EVIDENCE = {"sturdy, small": "Passed every lab test, including sturdiness, but the gains were small (+7% in 7 months) and came "
+                             "mostly from avoiding a falling market.", "unproven": "Unproven: practice only."}
 SETTINGS = {"risk_per_trade_pct": 1.0, "max_position_pct": 25.0, "max_open": 4, "max_sector_pct": 100.0,
             "daily_loss_limit_pct": 5.0, "loss_brake_pct": 15.0, "max_fee_pct": 2.0, "limit_slack_pct": 1.0}
+
+
+def price(x):
+    return f"${x:,.2f}" if x >= 1 else f"${x:,.4f}"
 
 
 def code(t):
@@ -37,7 +46,9 @@ def code(t):
 
 def plain(rule):
     txt = lab.describe(rule["family"], rule["params"], rule.get("regime", ""), rule["exit"])
-    txt = txt.replace("-day", "-bar").replace("the market is above its 200-day average", "Bitcoin is above its 200-bar average")
+    hrs = BAR[rule["interval"]].total_seconds() / 3600
+    txt = (txt.replace("the market is above its 200-day average", "Bitcoin is above its 200-bar average").replace("-day", "-bar")
+           .replace(" in 10 days", f" over 10 bars ({10 * hrs:g} hours)"))
     hold = rule["exit"].get("hold")
     if hold:
         txt = txt.replace(f"sell after {hold} days", f"sell after {hold} bars ({hold * BAR[rule['interval']].total_seconds() / 3600:g} hours)")
@@ -140,20 +151,23 @@ def protect(a, pos, df, now):
     """Walk the 5-minute bars since the last check: stop first (a gap fills at the open), then target, then the trailing stop."""
     if df is None or not len(df):
         return None
-    rows = df[df.index > pd.Timestamp(pos["checked"])]
+    chk = pd.Timestamp(pos["checked"])
+    if df.index.tz is None:  # yfinance crypto bars here are plain UTC times
+        chk = chk.tz_convert("UTC").tz_localize(None) if chk.tzinfo else chk
+    rows = df[df.index > chk]
     for i, (ts, r) in enumerate(rows.iterrows()):
         if float(r["Low"]) <= pos["stop"]:
             px = min(pos["stop"], float(r["Open"]))
             kind = "Trailing stop" if pos["stop"] > pos.get("stop0", pos["stop"]) + 1e-12 else "Stop loss"
-            return sell(a, pos, px, f"{kind} hit at ${px:,.4g}.", now, "stop")
+            return sell(a, pos, px, f"{kind} hit at {price(px)}.", now, "stop")
         if pos.get("target") and float(r["High"]) >= pos["target"]:
             px = max(pos["target"], float(r["Open"]))
-            return sell(a, pos, px, f"Profit target reached at ${px:,.4g}.", now, "target")
+            return sell(a, pos, px, f"Profit target reached at {price(px)}.", now, "target")
         pos["high"] = max(pos["high"], float(r["High"]))
         if pos.get("trail"):
             pos["stop"] = max(pos["stop"], pos["high"] * (1 - pos["trail"]))
         if i < len(rows) - 1:
-            pos["checked"] = ts.isoformat()
+            pos["checked"] = (ts.tz_localize("UTC") if ts.tzinfo is None else ts).isoformat()
     return None
 
 
@@ -238,12 +252,36 @@ def signals(rule, data, a, now):
              "shares": units, "bar": bar_t.isoformat(), "valid_until": (bar_t + 2 * BAR[interval]).tz_localize("UTC").isoformat(),
              "reason": why(rule, f, i), "evidence": rule.get("evidence", "unproven")}
         s.update(plan(entry, stop, target, max(units, 1e-9)))
-        ok, no = risk.check({**s, "shares": 1 if units > 0 else 0}, {**a, "positions": a["positions"]}, SETTINGS, set(), now)
-        no = [x for x in no if "valid stop" not in x and "one share" not in x]
-        if units <= 0:
-            no.append("Not enough cash for this trade.")
+        no = check(s, a, now, len(out))
         (out if not no else vetoed).append(s if not no else {**s, "veto": no})
     return out, vetoed
+
+
+def day_change(a, now):
+    d = now.astimezone(SYD).date()
+    before = [h["v"] for h in a["history"] if datetime.fromisoformat(h["t"]).astimezone(SYD).date() < d]
+    return value(a) - (before[-1] if before else a.get("start_cash", START_CASH))
+
+
+def check(s, a, now, already):
+    """The crypto risk limits. Returns the reasons to say no (empty list = OK)."""
+    v, no = value(a), []
+    if s["shares"] <= 0:
+        no.append("Not enough cash for this trade.")
+    if s["cost"] > SETTINGS["max_position_pct"] / 100 * v + 0.01:
+        no.append(f"It would be over {SETTINGS['max_position_pct']:g}% of the account.")
+    if s["cost"] + s["fee_in"] > a["cash"] + 1e-6:
+        no.append(f"Not enough cash (${a['cash']:,.2f} free).")
+    if len(a["positions"]) + already >= SETTINGS["max_open"]:
+        no.append(f"Already {len(a['positions'])} open (limit {SETTINGS['max_open']}).")
+    if held(a, s["ticker"]):
+        no.append("You already hold it.")
+    day = day_change(a, now)
+    if day < -SETTINGS["daily_loss_limit_pct"] / 100 * v:
+        no.append(f"Down ${-day:,.2f} today, past the {SETTINGS['daily_loss_limit_pct']:g}% daily loss limit.")
+    if v < a.get("peak", v) * (1 - SETTINGS["loss_brake_pct"] / 100):
+        no.append(f"More than {SETTINGS['loss_brake_pct']:g}% below the peak, so the loss brake is on.")
+    return no
 
 
 def why(rule, f, i):
@@ -253,7 +291,7 @@ def why(rule, f, i):
     elif fam == "oversold":
         r = f"RSI is {f['rsi'][i]:.0f}, under {p['rsi']} (sold hard)" + (" and it just ticked up" if p.get("tick") else "")
     elif fam == "dip":
-        r = f"Down {abs(f['ret10'][i]) * 100:.1f}% over 10 bars" + (" and it just ticked up" if p.get("tick") else "")
+        r = f"Down {abs(f['ret10'][i]) * 100:.1f}% over the last 10 bars (a sharp drop)" + (" and it just ticked up" if p.get("tick") else "")
     elif fam == "cross":
         r = "The 20-bar average just crossed above the 50-bar"
     else:
