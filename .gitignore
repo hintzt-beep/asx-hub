@@ -8,3 +8,6 @@ token*.json
 .env.*
 *.sqlite
 *.db
+android/.gradle/
+android/build/
+android/app/build/

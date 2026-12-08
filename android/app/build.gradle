@@ -1,0 +1,29 @@
+// Iron Paw Android app: a full-screen window onto the Iron Paw web app. Paper trading only.
+plugins { id "com.android.application" }
+
+android {
+    namespace "com.ironpaw.app"
+    compileSdk 34
+    defaultConfig {
+        applicationId "com.ironpaw.app"
+        minSdk 24
+        targetSdk 34
+        versionCode((System.getenv("GITHUB_RUN_NUMBER") ?: "1") as int)   // goes up every build, so a new APK installs as an update
+        versionName "1.0." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
+        buildConfigField "String", "APP_URL", "\"https://asx-app-ynwqqfxlbwqhbiwsggjc6e.streamlit.app/\""
+    }
+    buildFeatures { buildConfig true }
+    signingConfigs {
+        release {
+            // One fixed key, so every new version installs over the old one. It only signs this paper-trading viewer.
+            storeFile file("../ironpaw.keystore")
+            storePassword "ironpaw-paper"
+            keyAlias "ironpaw"
+            keyPassword "ironpaw-paper"
+        }
+    }
+    buildTypes {
+        release { minifyEnabled false; signingConfig signingConfigs.release }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}

@@ -1,0 +1,27 @@
+name: apk
+# Builds the Iron Paw Android app (android/) and saves IronPaw.apk on the "apk" branch.
+on:
+  push:
+    branches: [main]
+    paths: ["android/**", ".github/workflows/apk.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: "17"}
+      - uses: gradle/actions/setup-gradle@v4
+        with: {gradle-version: "8.7"}
+      - run: gradle -p android assembleRelease --no-daemon
+      - name: Save the APK on the apk branch
+        run: |
+          mkdir -p /tmp/out && cp android/app/build/outputs/apk/release/app-release.apk /tmp/out/IronPaw.apk
+          git config user.name "apk bot" && git config user.email "apk-bot@users.noreply.github.com"
+          git checkout --orphan apk && git rm -rq --cached . && git clean -fdxq
+          cp /tmp/out/IronPaw.apk . && git add IronPaw.apk && git commit -qm "Iron Paw APK build ${{ github.run_number }}"
+          git push -fq origin apk
