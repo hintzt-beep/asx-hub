@@ -46,6 +46,7 @@ MAX_OPEN = 4
 START_CASH = 5000.0
 MIN_TRADES_PRACTICE, MIN_TRADES_TEST, MAX_DD = 20, 8, 35.0
 LUCK_PCTL, SHUFFLES, FINALISTS = 95, 40, 200
+MIN_PRICE, MIN_TURNOVER = 1.0, 5e6   # a share must be tradeable on the day: $1+ and $5M+ median daily turnover
 STURDY_SHIFTS, STURDY_STEP, STURDY_SHARE = 10, 5, 0.8   # rerun each survivor from 10 start dates, 5 trading days apart
 PROMISING_RATIO, PROMISING_MIN = 5, 5   # "promising" needs 5x more survivors than luck predicts, and at least 5      # each finalist is compared with 40 copies of itself whose buy days are shifted at random
 
@@ -121,6 +122,10 @@ def features(df, regimes):
     f["s20_3"], f["s50_3"] = c.rolling(20).mean().shift(3).values, c.rolling(50).mean().shift(3).values
     f["vol5"], f["vol20"] = v.rolling(5).mean().values, v.rolling(20).mean().values
     f["ret10"] = (c / c.shift(10) - 1).values
+    # Point-in-time tradeability: price $1+ and a 60-day median turnover of $5M+ a day, known on the day. Keeps out shares
+    # that were tiny back then and only joined today's ASX 200 because they soared (survivorship bias).
+    turnover = (c * v).rolling(60, min_periods=40).median()
+    f["liq"] = ((c >= MIN_PRICE) & (turnover >= MIN_TURNOVER)).values
     for name, reg in regimes.items():  # market filters, lined up to this share's trading days
         f["reg_" + name] = reg.reindex(df.index, method="ffill").fillna(False).astype(bool).values
     return f
@@ -156,6 +161,8 @@ def signal(f, fam, p, regime):
             raise ValueError(fam)
         if regime:
             s = s & f["reg_" + regime]
+        if "liq" in f:
+            s = s & f["liq"]
     s = np.nan_to_num(s.astype(float)).astype(bool)
     s[:200] = False  # warm-up: every indicator needs history
     return s
@@ -202,7 +209,7 @@ def trades_for(arr, sig, ex):
 # ---------- Portfolio replay ----------
 def portfolio(trades, mode, t0, t1):
     """trades: list of (entry_day, exit_day, entry_px, exit_px). Trades that open in [t0, t1) count and run to their own exit."""
-    tr = sorted(t for t in trades if t0 <= t[0] < t1)
+    tr = sorted((t for t in trades if t0 <= t[0] < t1), key=lambda t: (t[0], t[4] if len(t) > 4 else 0))
     cash, open_, eq_hist, wins, n, fees = START_CASH, [], [START_CASH], 0, 0, 0.0
     events = []
     for k, t in enumerate(tr):
@@ -282,7 +289,9 @@ def all_trades(fam, p, regime, ex, seed=0, sid=0):
                 sig = sig.copy()
                 sig[200:] = np.roll(sig[200:], int(rng.integers(50, n - 50)))
         idx = d["idx"]
-        all_tr += [(idx[a], idx[b], pa, pb) for a, b, pa, pb in trades_for(d, sig, ex)]
+        # 5th field: a neutral tie-break for same-day entries (a hash of share + day), so the portfolio never prefers
+        # trades by when they end. Before 8 Dec 2026 ties were broken by exit day, which peeked at the future.
+        all_tr += [(idx[a], idx[b], pa, pb, zlib.crc32(f"{t}{idx[a]}".encode())) for a, b, pa, pb in trades_for(d, sig, ex)]
     return all_tr
 
 
@@ -522,9 +531,12 @@ def rot_panel(prices, tickers, bench):
     idx = bench.index
     close = pd.DataFrame({t: prices[t]["Close"] for t in tickers if t in prices}).reindex(idx)
     opn = pd.DataFrame({t: prices[t]["Open"] for t in tickers if t in prices}).reindex(idx)
+    vol = pd.DataFrame({t: prices[t]["Volume"] for t in tickers if t in prices}).reindex(idx)
+    turn = (close * vol).rolling(60, min_periods=40).median()
+    liq = ((close >= MIN_PRICE) & (turn >= MIN_TURNOVER)).values
     reg = (bench["Close"] > bench["Close"].rolling(200).mean()).values
     kpos = pd.Series(1, index=idx).groupby(idx.to_period("M")).cumsum().values - 1  # trading day number within its month
-    return {"idx": idx, "close": close, "open": opn, "C": close.values, "O": opn.values, "cols": list(close.columns), "reg": reg, "kpos": kpos}
+    return {"idx": idx, "close": close, "open": opn, "C": close.values, "O": opn.values, "cols": list(close.columns), "reg": reg, "kpos": kpos, "liq": liq}
 
 
 def rotate(P, v, start, end, md, offset=0, seed=0):
@@ -575,7 +587,7 @@ def rotate(P, v, start, end, md, offset=0, seed=0):
                 pending = []
             else:
                 now_c, past_c = C[i], C[i - look]
-                ok = np.isfinite(now_c) & np.isfinite(past_c) & (past_c > 0) & np.isfinite(O[min(i + 1, len(O) - 1)])
+                ok = np.isfinite(now_c) & np.isfinite(past_c) & (past_c > 0) & np.isfinite(O[min(i + 1, len(O) - 1)]) & P["liq"][i]
                 cand = np.flatnonzero(ok)
                 if len(cand):
                     score = rng.random(len(cand)) if rng is not None else now_c[cand] / past_c[cand]

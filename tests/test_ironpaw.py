@@ -284,6 +284,20 @@ class Alerts(unittest.TestCase):
 
 
 
+class LabNoPeeking(unittest.TestCase):
+    def test_same_day_entries_not_chosen_by_exit(self):
+        """With one free slot, the trade taken on a busy day must not depend on which one ends sooner."""
+        old = lab.MAX_OPEN
+        lab.MAX_OPEN = 1
+        try:
+            quick = (10, 11, 100.0, 110.0, 2)   # would win if ties were broken by exit day
+            slow = (10, 40, 100.0, 90.0, 1)     # neutral tie key says this one goes first
+            self.assertEqual(lab.portfolio([quick, slow], "commsec", 0, 100)["return_pct"] < 0, True)
+            self.assertEqual(lab.portfolio([slow, quick], "commsec", 0, 100)["return_pct"] < 0, True)
+        finally:
+            lab.MAX_OPEN = old
+
+
 class Backtest(unittest.TestCase):
     def test_runs_on_made_up_prices(self):
         prices = lab.load_synthetic(STOCKS, BENCH, days=1200, seed=3)

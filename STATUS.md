@@ -41,6 +41,10 @@ paused (`paused: True`); take-profit/time exits and stops still run. Widened sea
 bias), up to 12 years of history, a sturdiness test (beat VAS from 8+ of 10 start dates in practice and test), and a new monthly momentum
 rotation family (18 variants, own simulator, random-pick luck copies, rebalance-day sturdiness). Calibrated on made-up prices: noise gave
 0 sturdy rotations, a planted edge gave 12.
+LAB BUG FIXED 8 Dec: same-day entries were ordered by exit day (peeking at the future), which favoured quick take-profit trades.
+Every lab result before 8 Dec (ASX and crypto) was inflated by it; it exploded with 200 shares (+5,185% practice). Ties now use a
+neutral hash of share + day (test: LabNoPeeking). Also added a point-in-time tradeability filter (price $1+, 60-day median turnover
+$5M+ a day) to every lab rule, the rotation and the live scanner, to limit survivorship bias from using today's ASX 200 list.
 
 ### Risk defaults (risk.DEFAULTS)
 1% of the account at risk per trade (fees included), max 25% in one share, max 4 open (incl. waiting), max 50% in one sector,
