@@ -2,6 +2,7 @@
 decisions and Coach approvals. No login for now (it's a private link), and your real CommSec holdings are not shown.
 """
 import html
+import os
 from datetime import datetime, timezone
 
 import pandas as pd
@@ -9,11 +10,33 @@ import plotly.graph_objects as go
 import streamlit as st
 from streamlit_autorefresh import st_autorefresh
 
-import account
-import crypto
-import data
-import risk
-import scanner
+import importlib
+import sys
+
+
+@st.cache_resource
+def _loaded_times():
+    return {}
+
+
+# Streamlit Cloud keeps our helper modules in memory between code updates. Reload any whose file is newer than the copy in
+# memory, in dependency order (data first), so new code never runs against an old helper. On 8 Dec 2026 a stale data.py
+# caused "cannot import name CRYPTO".
+_seen = _loaded_times()
+for _name in ("data", "account", "strategy_lab", "risk", "scanner", "crypto"):
+    _mod = sys.modules.get(_name)
+    if _mod is None:
+        _mod = importlib.import_module(_name)
+    else:
+        _t = os.path.getmtime(_mod.__file__)
+        if _seen.get(_name) != _t:
+            _mod = importlib.reload(_mod)
+    _seen[_name] = os.path.getmtime(_mod.__file__)
+import data  # noqa: E402
+import account  # noqa: E402
+import risk  # noqa: E402
+import scanner  # noqa: E402
+import crypto  # noqa: E402
 from data import SYD, asx_open
 from store import get, put
 
