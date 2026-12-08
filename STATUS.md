@@ -29,7 +29,7 @@ Old data (`paper_account` from the first paper bot, `race_stocks`, `race_crypto`
 3. Approved BUY fills at the delayed market price while the ASX is open, only up to the limit (entry + 2%); re-checked by risk at fill time.
 4. Stops (fixed or trailing) sell by themselves on 5-minute bars. Take-profit and time exits come as SELL recommendations to approve.
 
-### Active rule (scanner.DEFAULT_RULE): PAUSED 8 Dec 2026
+### Active rule (scanner.DEFAULT_RULE): ON again 8 Dec 2026 (practice, unproven)
 From the Strategy Lab run of 5 Dec 2026, the best ASX survivor that doesn't need Bitcoin data: buy when RSI(14) is under 35, stop 5%,
 no target, no time limit. Lab: practice +52.3% (30 trades), unseen test +66.45% (17 trades, worst drop 15.3%). Lab verdict for ASX
 overall: **weak** (5 survivors vs ~4.9 by luck). Every signal says so.
@@ -47,7 +47,12 @@ neutral hash of share + day (test: LabNoPeeking). Also added a point-in-time tra
 $5M+ a day) to every lab rule, the rotation and the live scanner, to limit survivorship bias from using today's ASX 200 list.
 Corrected wide run (8 Dec; ASX 200, Jun 2015 to Dec 2026, split Jul 2023): rule grid 2 survivors of 8,208 (luck alone ~4), 0 sturdy;
 rotation 0 of 18 survived (the best made +152% on the test but -15% in practice, worst drop 55%). Buy and Hold VAS: +76.8% practice,
-+39.4% test. Conclusion: no sturdy rule beats holding VAS on ASX shares. Buy signals stay paused; the lab reruns every Saturday.
++39.4% test. Conclusion: no sturdy rule beats holding VAS on ASX shares.
+Ty chose to switch signals back ON for practice (paper money). New rule: buy an ASX 200 share in an uptrend (above its 20-day, 20-day
+above the 50-day and rising) when it dips back to within 2% of its 20-day; stop 5%, trailing stop 20%, no target, no time limit. Lab
+(corrected): practice +235.9% (87 trades) vs VAS +76.8%; test +84.1% (36 trades, worst drop 11%) vs VAS +39.4%; failed sturdiness
+(test wins from 7 of 10 start dates). Every signal is labelled "unproven, practice only". The alert tells Ty to set a 5% stop, then
+swap to a 20% trailing stop once the price is ~19% up.
 
 ### Risk defaults (risk.DEFAULTS)
 1% of the account at risk per trade (fees included), max 25% in one share, max 4 open (incl. waiting), max 50% in one sector,

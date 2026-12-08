@@ -42,14 +42,15 @@ def buy_text(r, acct_value):
              f"Prices delayed about 20 min · valid until {when(r['valid_until'])}",
              "",
              f"Entry ${r['entry']:,.2f} · Stop ${r['stop']:,.2f}" + (f" · Target ${r['target']:,.2f}" if r.get("target") else ""),
-             f"Risk/reward 1 : {r['rr']:.1f}" if r.get("rr") else "No fixed target: the rule holds until the stop" + (
-                 f" or {r['hold_days']} days" if r.get("hold_days") else ""),
+             f"Risk/reward 1 : {r['rr']:.1f}" if r.get("rr") else
+             (f"No fixed target: it rides the trend until the stop, which rises to {r['trail'] * 100:g}% below the highest price" if r.get("trail")
+              else "No fixed target: the rule holds until the stop") + (f" or {r['hold_days']} days" if r.get("hold_days") else ""),
              "",
              f"Buy {r['shares']} shares · about ${r['cost']:,.0f}",
              f"Max loss if stopped: ${r['max_loss']:,.2f} incl. CommSec fees ${r['fee_in']:g} in + ${r['fee_out']:g} out "
              f"({r['max_loss'] / acct_value * 100:.1f}% of account)",
              f"Why: {r['reason']}",
-             f"Evidence: {r.get('evidence', 'weak')}",
+             f"Evidence: {r.get('evidence', 'weak')}" + (" (practice only, could be luck)" if r.get("evidence") == "unproven" else ""),
              "",
              "To place it for real:",
              f"1. Open CommSec and search {c}",
@@ -57,7 +58,9 @@ def buy_text(r, acct_value):
              "3. Review, then submit",
              f"4. Add a stop-loss conditional order at ${r['stop']:,.2f} and check it's accepted"]
     if r.get("trail"):
-        lines[-1] = f"4. Add a trailing stop-loss conditional order ({r['trail'] * 100:g}%) starting at ${r['stop']:,.2f} and check it's accepted"
+        up = 1 / (1 - r["trail"]) * (1 - (r["entry"] - r["stop"]) / r["entry"]) - 1  # rise at which the trailing level passes the stop
+        lines[-1] = (f"4. Add a stop-loss conditional order at ${r['stop']:,.2f} and check it's accepted. If the price climbs about "
+                     f"{up * 100:.0f}% above your buy, swap it for a {r['trail'] * 100:g}% trailing stop")
     return f"IRON PAW - BUY - {c}", "\n".join(lines)
 
 

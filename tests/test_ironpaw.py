@@ -19,7 +19,8 @@ sys.modules["store"] = _store
 
 import account  # noqa: E402
 import scanner as _sc  # noqa: E402
-LIVE_RULE = dict(_sc.DEFAULT_RULE, paused=False)  # tests exercise the rule as if it were switched on
+LIVE_RULE = {"id": "test-rsi35", "family": "oversold", "params": {"rsi": 35, "tick": False, "trend": False}, "regime": "",
+             "exit": {"stop": 0.05, "target": None, "trail": None, "hold": None}, "evidence": "weak"}  # a rule the made-up falls trigger
 import alerter  # noqa: E402
 import backtest  # noqa: E402
 import notify  # noqa: E402
@@ -155,6 +156,15 @@ class Scanner(unittest.TestCase):
         self.assertLessEqual(r["max_loss"], 105)
         self.assertEqual(r["status"], "pending")
 
+    def test_default_trend_dip_rule(self):
+        m = self.mkt({"BHP.AX": [100.0 + 0.3 * i for i in range(300)], "CBA.AX": [200.0 - 0.3 * i for i in range(300)]})
+        new, _ = scanner.scan(m, self.a, scanner.DEFAULT_RULE, S, [], self.now)
+        self.assertEqual([r["ticker"] for r in new], ["BHP.AX"])  # uptrend near its 20-day: yes; downtrend: no
+        r = new[0]
+        self.assertIn("uptrend", r["reason"])
+        self.assertEqual(r["trail"], 0.20)
+        self.assertAlmostEqual(r["stop"], round(r["entry"] * 0.95, 3))
+
     def test_unfinished_bar_ignored(self):
         early = syd(2026, 12, 8, 14, 0)
         df = daily("2026-12-08", [100.0] * 299 + [50.0])  # a crash on today's unfinished bar
@@ -259,8 +269,11 @@ class Paused(unittest.TestCase):
         now = syd(2026, 12, 8, 17, 0)
         m = FakeMarket(now, {})
         m.daily_map = {"BHP.AX": daily("2026-12-08", falling()), BENCH: daily("2026-12-08", [100.0] * 300)}
-        self.assertTrue(scanner.DEFAULT_RULE["paused"])
-        self.assertEqual(scanner.scan(m, account.new_account(now, 100.0), scanner.DEFAULT_RULE, S, [], now), ([], []))
+        self.assertEqual(scanner.scan(m, account.new_account(now, 100.0), dict(LIVE_RULE, paused=True), S, [], now), ([], []))
+
+    def test_default_rule_is_on_and_labelled(self):
+        self.assertFalse(scanner.DEFAULT_RULE.get("paused"))
+        self.assertIn(scanner.DEFAULT_RULE["evidence"], scanner.EVIDENCE)
 
 
 class Alerts(unittest.TestCase):
@@ -301,7 +314,7 @@ class LabNoPeeking(unittest.TestCase):
 class Backtest(unittest.TestCase):
     def test_runs_on_made_up_prices(self):
         prices = lab.load_synthetic(STOCKS, BENCH, days=1200, seed=3)
-        out = backtest.run(prices, scanner.DEFAULT_RULE)
+        out = backtest.run(prices, LIVE_RULE)
         self.assertIn(out["verdict"], ("holds up", "does not hold up"))
         self.assertEqual(out["shares"], len(STOCKS))
         self.assertIn("test", out["result"])

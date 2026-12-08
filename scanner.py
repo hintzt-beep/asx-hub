@@ -13,17 +13,19 @@ import risk
 import strategy_lab as lab
 from data import BENCH, NAMES, SYD, UNIVERSE, code, next_trading_close
 
-# The rule in use until you approve another. From the Strategy Lab run of 5 Dec 2026: the best ASX survivor that
-# didn't need Bitcoin data. PAUSED on 8 Dec 2026: the ASX-only lab rerun found no survivors at all and a 6-day change of
-# start date flipped this rule's practice result from +52% to +4%. Buy signals stay off until a rule passes the lab.
+# The rule in use until you approve another. Switched on 8 Dec 2026 for practice: the best of the 2 survivors from the
+# corrected ASX 200 lab run (Jun 2015 to Dec 2026). It beat VAS in practice and on unseen data, but did NOT pass the
+# sturdiness test, and 2 survivors is about what luck alone gives. Paper money only, labelled unproven on every signal.
+# Set "paused": True to stop new buy signals (exits and stops keep running).
 DEFAULT_RULE = {
-    "paused": True, "paused_why": "No rule has passed the Strategy Lab on ASX shares yet, so buy signals are off. Buy and Hold VAS is winning.",
-    "id": "oversold-rsi35-stop5", "family": "oversold", "params": {"rsi": 35, "tick": False, "trend": False}, "regime": "",
-    "exit": {"stop": 0.05, "target": None, "trail": None, "hold": None},
-    "evidence": "weak", "lab_run": "2026-12-05",
-    "lab_numbers": {"practice_return_pct": 52.3, "practice_trades": 30, "test_return_pct": 66.45, "test_trades": 17, "test_worst_drop_pct": 15.3},
+    "id": "trend-dip20-stop5-trail20", "family": "trend", "params": {"fast": 20, "slow": 50, "pull": True}, "regime": "",
+    "exit": {"stop": 0.05, "target": None, "trail": 0.20, "hold": None},
+    "evidence": "unproven", "lab_run": "2026-12-08",
+    "lab_numbers": {"practice_return_pct": 235.9, "practice_trades": 87, "test_return_pct": 84.12, "test_trades": 36, "test_worst_drop_pct": 11.1,
+                    "vas_practice_pct": 76.81, "vas_test_pct": 39.42},
 }
 EVIDENCE = {"strong": "Strong: far more survivors than luck explains.",
+            "unproven": "Unproven, practice only: it beat VAS in the lab, but failed the sturdiness test and could be luck.",
             "weak": "Weak: the lab found about as many survivors as luck alone would give.",
             "none": "None: nothing beat Buy and Hold on unseen data."}
 
@@ -60,7 +62,8 @@ def why(rule, f, i, ticker):
     elif fam == "cross":
         r = "The 20-day average just crossed above the 50-day (a golden cross)"
     else:
-        r = f"Above its {p['fast']}-day average, which is above its {p['slow']}-day and rising"
+        r = (f"In an uptrend (above its {p['fast']}-day average, which is above its {p['slow']}-day and rising)"
+             + (f" and it has dipped back to near the {p['fast']}-day (${f['sma' + str(p['fast'])][i]:,.2f})" if p.get("pull") else ""))
     return f"{r}. Rule: {plain(rule)}"
 
 
