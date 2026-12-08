@@ -84,8 +84,8 @@ def check(rec, a, s, pending_tickers, now):
         no.append("There's already a signal waiting for it.")
     if len(a["positions"]) + len(pending_tickers) >= s["max_open"]:
         no.append(f"Already {len(a['positions'])} open and {len(pending_tickers)} waiting (limit {s['max_open']:g}).")
-    sector = SECTORS.get(rec["ticker"], "Unknown")
-    in_sector = sum(p["shares"] * p.get("mark", p["entry"]) for p in a["positions"] if SECTORS.get(p["ticker"]) == sector) + cost
+    sector = SECTORS.get(rec["ticker"], rec["ticker"])  # a share without a known sector counts as its own
+    in_sector = sum(p["shares"] * p.get("mark", p["entry"]) for p in a["positions"] if SECTORS.get(p["ticker"], p["ticker"]) == sector) + cost
     if in_sector > s["max_sector_pct"] / 100 * v:
         no.append(f"{sector} would be {in_sector / v * 100:.0f}% of the account (limit {s['max_sector_pct']:g}%).")
     day = account.day_change(a, now)

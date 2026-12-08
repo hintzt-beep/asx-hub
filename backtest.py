@@ -16,7 +16,7 @@ import pandas as pd
 
 import scanner
 import strategy_lab as lab
-from data import BENCH, STOCKS
+from data import BENCH, UNIVERSE as STOCKS
 
 LUCK_COPIES = 40
 

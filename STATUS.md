@@ -37,7 +37,10 @@ Backtest on real prices (8 Dec, Jun 2021 to Dec 2026): practice +3.95% vs VAS +2
 unseen test +60.3% vs VAS +19.41% (17 trades, win rate 23.5%), luck bar +58.0%. Verdict: does not hold up (fails practice).
 A few big winners carry it; treat as unproven.
 ASX-only lab rerun (8 Dec, start 6 days later): 0 survivors of 8,208; Buy and Hold VAS +23.8% practice, +19.6% test. Buy signals are
-paused (`paused: True`); take-profit/time exits and stops still run. Next: widen the search (ASX 200, 10+ years, monthly momentum rotation).
+paused (`paused: True`); take-profit/time exits and stops still run. Widened search (8 Dec): the lab and scanner now use the ASX 200 (`data.UNIVERSE`, 199 codes, today's members, so some survivorship
+bias), up to 12 years of history, a sturdiness test (beat VAS from 8+ of 10 start dates in practice and test), and a new monthly momentum
+rotation family (18 variants, own simulator, random-pick luck copies, rebalance-day sturdiness). Calibrated on made-up prices: noise gave
+0 sturdy rotations, a planted edge gave 12.
 
 ### Risk defaults (risk.DEFAULTS)
 1% of the account at risk per trade (fees included), max 25% in one share, max 4 open (incl. waiting), max 50% in one sector,

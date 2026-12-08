@@ -11,7 +11,7 @@ import pandas as pd
 import account
 import risk
 import strategy_lab as lab
-from data import BENCH, NAMES, STOCKS, SYD, code, next_trading_close
+from data import BENCH, NAMES, SYD, UNIVERSE, code, next_trading_close
 
 # The rule in use until you approve another. From the Strategy Lab run of 5 Dec 2026: the best ASX survivor that
 # didn't need Bitcoin data. PAUSED on 8 Dec 2026: the ASX-only lab rerun found no survivors at all and a 6-day change of
@@ -119,7 +119,7 @@ def scan(mkt, a, rule, s, pending, now, recent=()):
             out.append(draft_sell(pos, float(last["Close"]), reason, now, bar))
 
     # New buys (none while the rule is paused; exits above still run)
-    for t in ([] if rule.get("paused") else STOCKS):
+    for t in ([] if rule.get("paused") else UNIVERSE):
         if t in recent:
             continue
         df = finished_bars(mkt.daily(t), now)

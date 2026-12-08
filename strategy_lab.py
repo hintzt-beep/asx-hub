@@ -1,6 +1,6 @@
 """Strategy Lab: tests thousands of rule combinations on real daily price history and keeps only the ones that hold up.
 
-Paper money only, ASX shares only. Prices from yfinance daily bars (about 6 years). For the 30 ASX shares in data.STOCKS,
+Paper money only, ASX shares only. Prices from yfinance daily bars (up to 12 years). For the ASX 200 shares in data.UNIVERSE,
 every combination of an entry rule, a market filter (VAS above its 200-day, or none) and an exit rule is replayed:
 
   - a signal is seen at a day's close and bought at the NEXT day's open (no peeking at the future)
@@ -49,7 +49,7 @@ LUCK_PCTL, SHUFFLES, FINALISTS = 95, 40, 200
 STURDY_SHIFTS, STURDY_STEP, STURDY_SHARE = 10, 5, 0.8   # rerun each survivor from 10 start dates, 5 trading days apart
 PROMISING_RATIO, PROMISING_MIN = 5, 5   # "promising" needs 5x more survivors than luck predicts, and at least 5      # each finalist is compared with 40 copies of itself whose buy days are shifted at random
 
-from data import STOCKS  # noqa: E402  the one ASX list the scanner also uses
+from data import UNIVERSE as STOCKS  # noqa: E402  the ASX 200 list the scanner also uses
 
 MARKETS = {"stocks": {"name": "STOCKS", "tickers": STOCKS, "bench": "VAS.AX", "fees": {"commsec": None}, "filters": ("own",)}}
 FEE_NAMES = {"commsec": "CommSec"}
@@ -298,12 +298,15 @@ def run_one(job):
 
 
 # ---------- Data ----------
+HISTORY_YEARS = int(os.environ.get("LAB_YEARS", "12"))
+
+
 def load_real(tickers, bench):
     import yfinance as yf
     out = {}
     for t in tickers + [bench]:
         try:
-            df = yf.download(t, period="6y", interval="1d", progress=False, auto_adjust=True)
+            df = yf.download(t, period="max", interval="1d", progress=False, auto_adjust=True)
         except Exception as e:
             print("Price fetch failed:", t, e)
             continue
@@ -314,6 +317,7 @@ def load_real(tickers, bench):
             df.columns = df.columns.get_level_values(0)
         df = df[["Open", "High", "Low", "Close", "Volume"]].dropna()
         df.index = pd.to_datetime(df.index).tz_localize(None).normalize()
+        df = df[df.index >= df.index[-1] - pd.DateOffset(years=HISTORY_YEARS)]
         out[t] = df[df["Close"] > 0]
     return out
 
@@ -386,6 +390,10 @@ def run_market(key, prices, workers, limit=None):
     secs = time.time() - started
     out = {"name": m["name"], "tickers": len(data), "period": {"start": day_s(t0), "split": day_s(split), "mid": day_s(mid), "end": day_s(t1 - 1)},
            "seconds": round(secs), "tested": len(grid), "fees": {}}
+    try:
+        out["rotation"] = run_rotation(prices, m["tickers"], bench, t0, split, mid, t1)
+    except Exception as e:
+        out["rotation"] = {"error": f"{type(e).__name__}: {e}"}
     init_worker(payload)  # the sturdiness check runs here in the main process
     for mode_name in m["fees"]:
         out["fees"][mode_name] = sel = select(results, luck, meta, mode_name, bh_all[mode_name])
@@ -500,6 +508,127 @@ def select(results, luck, meta, mode_name, bh):
             "best_by_family": fams}
 
 
+# ---------- Monthly momentum rotation (a portfolio rule, so it has its own simulator) ----------
+ROT_GRID = [{"lookback": lb, "top": n, "filter": f} for lb in (3, 6, 12) for n in (3, 5, 10) for f in (False, True)]
+ROT_COPIES = 40   # luck copies per variant: same schedule and size, shares picked at random
+
+
+def rot_describe(v):
+    return (f"Each month, hold the {v['top']} shares that rose most over the last {v['lookback']} months, swapping out any that drop off "
+            f"the list" + (", only while VAS is above its 200-day average (otherwise cash)" if v["filter"] else "") + ". No stop loss.")
+
+
+def rot_panel(prices, tickers, bench):
+    idx = bench.index
+    close = pd.DataFrame({t: prices[t]["Close"] for t in tickers if t in prices}).reindex(idx)
+    opn = pd.DataFrame({t: prices[t]["Open"] for t in tickers if t in prices}).reindex(idx)
+    reg = (bench["Close"] > bench["Close"].rolling(200).mean()).values
+    kpos = pd.Series(1, index=idx).groupby(idx.to_period("M")).cumsum().values - 1  # trading day number within its month
+    return {"idx": idx, "close": close, "open": opn, "C": close.values, "O": opn.values, "cols": list(close.columns), "reg": reg, "kpos": kpos}
+
+
+def rotate(P, v, start, end, md, offset=0, seed=0):
+    """One run of a rotation variant between two dates. Signal at the k-th trading day of each month (k = offset), trade at the
+    next day's open. Sells first, then buys new names with equity/top each. Fees, slippage, 2% fee rule as everywhere else.
+    seed > 0: luck copy (random picks among the shares with data). Returns the same fields as portfolio()."""
+    idx, C, O, reg = P["idx"], P["C"], P["O"], P["reg"]
+    i0, i1 = int(idx.searchsorted(start)), int(idx.searchsorted(end))
+    kpos = P["kpos"]
+    rng = np.random.default_rng(seed) if seed else None
+    look = v["lookback"] * 21
+    cash, held, fees, eq_hist, closed, wins = START_CASH, {}, 0.0, [], 0, 0
+    pending = None
+    for i in range(i0, i1):
+        if pending is not None:  # trade at today's open
+            target = pending
+            pending = None
+            for j in [j for j in held if j not in target]:
+                px = O[i, j] if O[i, j] > 0 else C[i - 1, j]
+                units, basis = held.pop(j)
+                proceeds = units * px * (1 - SLIP)
+                f = fee_of(md, proceeds)
+                f = 19.95 if f is None else f
+                cash += proceeds - f
+                fees += f
+                closed += 1
+                wins += proceeds - f > basis
+            equity = cash + sum(u * (C[i - 1, j] if C[i - 1, j] > 0 else 0) for j, (u, _) in held.items())
+            for j in [j for j in target if j not in held]:
+                px = O[i, j]
+                if not px > 0:
+                    continue
+                fill = px * (1 + SLIP)
+                budget = min(equity / v["top"], cash - 19.95, 10000.0 if md == "commsec" else 1e18)
+                units = math.floor(budget / fill) if md == "commsec" else budget / fill
+                if units <= 0:
+                    continue
+                cost = units * fill
+                f = fee_of(md, cost)
+                if f is None or f > MAX_FEE_PCT * cost or cost + f > cash + 1e-6:
+                    continue
+                cash -= cost + f
+                fees += f
+                held[j] = (units, cost + f)
+        # signal at today's close on the offset-th trading day of the month
+        if kpos[i] == offset and i + 1 < i1 and i >= look:
+            if v["filter"] and not reg[i]:
+                pending = []
+            else:
+                now_c, past_c = C[i], C[i - look]
+                ok = np.isfinite(now_c) & np.isfinite(past_c) & (past_c > 0) & np.isfinite(O[min(i + 1, len(O) - 1)])
+                cand = np.flatnonzero(ok)
+                if len(cand):
+                    score = rng.random(len(cand)) if rng is not None else now_c[cand] / past_c[cand]
+                    pending = list(cand[np.argsort(-score)[:v["top"]]])
+        val = cash + sum(u * (C[i, j] if C[i, j] > 0 else 0) for j, (u, _) in held.items())
+        eq_hist.append(val)
+    final = eq_hist[-1] if eq_hist else START_CASH
+    final -= sum(fee_of(md, u * C[i1 - 1, j]) or 19.95 for j, (u, _) in held.items()) if held else 0  # cost to sell what's left
+    eq = np.array(eq_hist or [START_CASH])
+    dd = float(((np.maximum.accumulate(eq) - eq) / np.maximum.accumulate(eq)).max() * 100)
+    return {"return_pct": round((final / START_CASH - 1) * 100, 2), "trades": closed, "win_rate": round(wins / closed * 100, 1) if closed else None,
+            "max_drop_pct": round(dd, 1), "fees": round(fees, 2)}
+
+
+def run_rotation(prices, tickers, bench, t0, split, mid, t1, md="commsec"):
+    """Every rotation variant through the same tests as the rule grid: beat VAS in practice (20+ trades, worst drop under 35%),
+    on unseen data and in both halves of it, beat 95% of 40 random-pick copies, and the sturdiness test (10 rebalance days)."""
+    P = rot_panel(prices, tickers, bench)
+    D = lambda x: pd.Timestamp(day_s(x))
+    end = D(t1 - 1) + pd.Timedelta(days=1)
+    W = {"practice": (D(t0), D(split)), "test": (D(split), end), "test_a": (D(split), D(mid)), "test_b": (D(mid), end)}
+    bh = {k: buy_and_hold(bench, md, a, b) for k, (a, b) in W.items()}
+    z = lambda x: x if x is not None else 0.0
+
+    def passes(r):
+        p = r["practice"]
+        return (p["trades"] >= MIN_TRADES_PRACTICE and p["return_pct"] > z(bh["practice"]) and p["max_drop_pct"] <= MAX_DD
+                and r["test"]["trades"] >= MIN_TRADES_TEST and all(r[k]["return_pct"] > z(bh[k]) for k in ("test", "test_a", "test_b")))
+
+    cards, expected, started = [], 0.0, time.time()
+    for n, v in enumerate(ROT_GRID):
+        r = {k: rotate(P, v, a, b, md) for k, (a, b) in W.items()}
+        copies = [{k: rotate(P, v, a, b, md, seed=1000 * n + c + 1) for k, (a, b) in W.items()} for c in range(ROT_COPIES)]
+        bar = float(np.percentile([c["test"]["return_pct"] for c in copies], LUCK_PCTL))
+        expected += sum(1 for c in copies if passes(c) and c["test"]["return_pct"] > bar) / len(copies)
+        card = {"rotation": v, "plain": rot_describe(v), "practice": r["practice"], "test": r["test"], "test_a": r["test_a"], "test_b": r["test_b"],
+                "luck_bar_pct": round(bar, 2), "survived": bool(passes(r) and r["test"]["return_pct"] > bar)}
+        wins = {"practice": 0, "test": 0}
+        for off in range(STURDY_SHIFTS):
+            for k in ("practice", "test"):
+                wins[k] += rotate(P, v, *W[k], md, offset=off)["return_pct"] > z(bh[k])
+        st = {k: round(x / STURDY_SHIFTS, 2) for k, x in wins.items()}
+        st["sturdy"] = bool(st["practice"] >= STURDY_SHARE and st["test"] >= STURDY_SHARE)
+        card["sturdiness"] = st
+        cards.append(card)
+    survivors = sorted([c for c in cards if c["survived"]], key=lambda c: (not c["sturdiness"]["sturdy"], -c["test"]["return_pct"]))
+    best = sorted(cards, key=lambda c: -c["test"]["return_pct"])[:5]
+    return {"buy_and_hold": bh, "seconds": round(time.time() - started),
+            "counts": {"tested": len(ROT_GRID), "survived": len(survivors), "sturdy": sum(1 for c in survivors if c["sturdiness"]["sturdy"]),
+                       "expected_by_luck": round(expected, 1)},
+            "survivors": survivors, "best_on_test": best}
+
+
 VERDICT = {"promising": "Far more survivors than luck explains. Worth paper-trading the best ones live.",
            "weak": "Some survivors, but not clearly more than luck could give. Treat with suspicion.",
            "none": "Nothing beat Buy and Hold and the luck test on unseen data. Buy and Hold wins here."}
@@ -524,6 +653,17 @@ def summary(res):
             if r["survivors"]:
                 s = r["survivors"][0]
                 lines.append(f"  Best: {s['plain']} Test {s['test']['return_pct']:+.1f}% over {s['test']['trades']} trades, worst drop {s['test']['max_drop_pct']:.0f}%.")
+        rot = m.get("rotation") or {}
+        if rot.get("error"):
+            lines.append(f"Monthly rotation: {rot['error']}")
+        elif rot:
+            c = rot["counts"]
+            lines.append(f"Monthly rotation: tested {c['tested']}; {c['survived']} survived the unseen test and the luck test (luck alone would give about "
+                         f"{c['expected_by_luck']:g}); {c['sturdy']} also passed the sturdiness test.")
+            for s in (rot["survivors"] or rot["best_on_test"])[:1]:
+                lines.append(f"  {'Best survivor' if rot['survivors'] else 'Best on the test period (did not survive)'}: {s['plain']} "
+                             f"Practice {s['practice']['return_pct']:+.1f}%, test {s['test']['return_pct']:+.1f}% ({s['test']['trades']} trades, worst drop "
+                             f"{s['test']['max_drop_pct']:.0f}%) vs Buy and Hold {rot['buy_and_hold']['test']:+.1f}%.")
     return lines
 
 

@@ -26,7 +26,7 @@ import notify  # noqa: E402
 import risk  # noqa: E402
 import scanner  # noqa: E402
 import strategy_lab as lab  # noqa: E402
-from data import BENCH, STOCKS, SYD  # noqa: E402
+from data import BENCH, SYD, UNIVERSE as STOCKS  # noqa: E402
 
 S = risk.settings()
 REAL_PUSH = notify.push  # kept before the engine tests swap in a capture
