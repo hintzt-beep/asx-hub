@@ -1,0 +1,293 @@
+{
+ "loaded": 200,
+ "missing": [],
+ "suspects": {
+  "GMD.AX": {
+   "count": 1,
+   "first": "2014-12-08",
+   "jumps": [
+    {
+     "date": "2021-09-22",
+     "ratio": 2.466,
+     "before": 0.7118,
+     "after": 1.755,
+     "5d_later": 1.3163
+    }
+   ]
+  },
+  "PDI.AX": {
+   "count": 3,
+   "first": "2014-12-08",
+   "jumps": [
+    {
+     "date": "2015-04-24",
+     "ratio": 2.0,
+     "before": 0.1018,
+     "after": 0.2036,
+     "5d_later": 0.1696
+    },
+    {
+     "date": "2019-06-04",
+     "ratio": 2.444,
+     "before": 0.0444,
+     "after": 0.1085,
+     "5d_later": 0.0789
+    },
+    {
+     "date": "2020-04-15",
+     "ratio": 8.334,
+     "before": 0.0296,
+     "after": 0.2466,
+     "5d_later": 0.3304
+    }
+   ],
+   "bar_range": [
+    1.64,
+    0.36
+   ]
+  },
+  "PDN.AX": {
+   "count": 1,
+   "first": "2014-12-08",
+   "jumps": [
+    {
+     "date": "2018-02-16",
+     "ratio": 4.149,
+     "before": 0.4599,
+     "after": 1.9081,
+     "5d_later": 1.4188
+    }
+   ]
+  },
+  "NWH.AX": {
+   "count": 1,
+   "first": "2014-12-08",
+   "jumps": [
+    {
+     "date": "2016-02-19",
+     "ratio": 2.845,
+     "before": 0.0403,
+     "after": 0.1147,
+     "5d_later": 0.1565
+    }
+   ]
+  },
+  "YAL.AX": {
+   "count": 0,
+   "jumps": [],
+   "bar_range": [
+    1.6,
+    0.64
+   ]
+  },
+  "ZIP.AX": {
+   "count": 1,
+   "first": "2014-12-08",
+   "jumps": [
+    {
+     "date": "2015-04-08",
+     "ratio": 2.5,
+     "before": 0.4077,
+     "after": 1.0192,
+     "5d_later": 0.9785
+    }
+   ],
+   "bar_range": [
+    1.52,
+    0.64
+   ]
+  },
+  "MSB.AX": {
+   "count": 1,
+   "first": "2014-12-08",
+   "jumps": [
+    {
+     "date": "2023-08-04",
+     "ratio": 0.431,
+     "before": 1.0335,
+     "after": 0.4456,
+     "5d_later": 0.3413
+    }
+   ]
+  },
+  "TAH.AX": {
+   "count": 1,
+   "first": "2014-12-08",
+   "jumps": [
+    {
+     "date": "2015-03-06",
+     "ratio": 2.05,
+     "before": 0.0248,
+     "after": 0.0507,
+     "5d_later": 0.0517
+    }
+   ]
+  },
+  "SUL.AX": {
+   "count": 0,
+   "jumps": [],
+   "bar_range": [
+    1.56,
+    0.73
+   ]
+  },
+  "OBM.AX": {
+   "count": 2,
+   "first": "2014-12-08",
+   "jumps": [
+    {
+     "date": "2016-03-24",
+     "ratio": 0.058,
+     "before": 21.6934,
+     "after": 1.2501,
+     "5d_later": 1.3237
+    },
+    {
+     "date": "2019-06-28",
+     "ratio": 0.171,
+     "before": 0.8517,
+     "after": 0.1454,
+     "5d_later": 0.1136
+    }
+   ],
+   "bar_range": [
+    1.61,
+    0.79
+   ]
+  },
+  "LOV.AX": {
+   "count": 0,
+   "jumps": [],
+   "bar_range": [
+    1.63,
+    0.65
+   ]
+  },
+  "MI6.AX": {
+   "count": 0,
+   "jumps": [],
+   "bar_range": [
+    1.51,
+    0.77
+   ]
+  },
+  "4DX.AX": {
+   "count": 0,
+   "jumps": [],
+   "bar_range": [
+    1.6,
+    0.6
+   ]
+  },
+  "LTR.AX": {
+   "count": 0,
+   "jumps": [],
+   "bar_range": [
+    1.6,
+    0.67
+   ]
+  },
+  "HLI.AX": {
+   "count": 0,
+   "jumps": [],
+   "bar_range": [
+    1.51,
+    0.85
+   ]
+  },
+  "FFM.AX": {
+   "count": 1,
+   "first": "2014-12-08",
+   "jumps": [
+    {
+     "date": "2020-06-29",
+     "ratio": 2.0,
+     "before": 1.2,
+     "after": 2.4,
+     "5d_later": 2.25
+    }
+   ],
+   "bar_range": [
+    1.5,
+    0.62
+   ]
+  },
+  "KCN.AX": {
+   "count": 0,
+   "jumps": [],
+   "bar_range": [
+    1.3,
+    0.46
+   ]
+  },
+  "DVP.AX": {
+   "count": 1,
+   "first": "2014-12-08",
+   "jumps": [
+    {
+     "date": "2021-02-24",
+     "ratio": 3.333,
+     "before": 0.4654,
+     "after": 1.5515,
+     "5d_later": 1.751
+    }
+   ],
+   "bar_range": [
+    1.5,
+    0.64
+   ]
+  },
+  "WBT.AX": {
+   "count": 1,
+   "first": "2014-12-08",
+   "jumps": [
+    {
+     "date": "2015-09-01",
+     "ratio": 2.077,
+     "before": 0.3231,
+     "after": 0.6711,
+     "5d_later": 1.0688
+    }
+   ]
+  },
+  "ELV.AX": {
+   "count": 4,
+   "first": "2014-12-08",
+   "jumps": [
+    {
+     "date": "2015-06-25",
+     "ratio": 0.5,
+     "before": 0.239,
+     "after": 0.1195,
+     "5d_later": 0.1195
+    },
+    {
+     "date": "2015-07-08",
+     "ratio": 4.0,
+     "before": 0.1195,
+     "after": 0.478,
+     "5d_later": 3.9433
+    },
+    {
+     "date": "2015-07-10",
+     "ratio": 3.6,
+     "before": 0.5975,
+     "after": 2.1509,
+     "5d_later": 2.9873
+    },
+    {
+     "date": "2015-07-13",
+     "ratio": 2.167,
+     "before": 2.1509,
+     "after": 4.6602,
+     "5d_later": 3.1068
+    }
+   ],
+   "bar_range": [
+    3.85,
+    0.33
+   ]
+  }
+ },
+ "low_turnover": []
+}
