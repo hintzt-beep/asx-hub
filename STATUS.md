@@ -29,13 +29,15 @@ Old data (`paper_account` from the first paper bot, `race_stocks`, `race_crypto`
 3. Approved BUY fills at the delayed market price while the ASX is open, only up to the limit (entry + 2%); re-checked by risk at fill time.
 4. Stops (fixed or trailing) sell by themselves on 5-minute bars. Take-profit and time exits come as SELL recommendations to approve.
 
-### Active rule (scanner.DEFAULT_RULE)
+### Active rule (scanner.DEFAULT_RULE): PAUSED 8 Dec 2026
 From the Strategy Lab run of 5 Dec 2026, the best ASX survivor that doesn't need Bitcoin data: buy when RSI(14) is under 35, stop 5%,
 no target, no time limit. Lab: practice +52.3% (30 trades), unseen test +66.45% (17 trades, worst drop 15.3%). Lab verdict for ASX
 overall: **weak** (5 survivors vs ~4.9 by luck). Every signal says so.
 Backtest on real prices (8 Dec, Jun 2021 to Dec 2026): practice +3.95% vs VAS +23.75% (46 trades, win rate 8.7%, worst drop 49.6%);
 unseen test +60.3% vs VAS +19.41% (17 trades, win rate 23.5%), luck bar +58.0%. Verdict: does not hold up (fails practice).
 A few big winners carry it; treat as unproven.
+ASX-only lab rerun (8 Dec, start 6 days later): 0 survivors of 8,208; Buy and Hold VAS +23.8% practice, +19.6% test. Buy signals are
+paused (`paused: True`); take-profit/time exits and stops still run. Next: widen the search (ASX 200, 10+ years, monthly momentum rotation).
 
 ### Risk defaults (risk.DEFAULTS)
 1% of the account at risk per trade (fees included), max 25% in one share, max 4 open (incl. waiting), max 50% in one sector,

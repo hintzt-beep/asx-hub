@@ -18,6 +18,8 @@ _store.put = lambda o, n, v: DB.__setitem__(f"{o}/{n}", __import__("copy").deepc
 sys.modules["store"] = _store
 
 import account  # noqa: E402
+import scanner as _sc  # noqa: E402
+LIVE_RULE = dict(_sc.DEFAULT_RULE, paused=False)  # tests exercise the rule as if it were switched on
 import alerter  # noqa: E402
 import backtest  # noqa: E402
 import notify  # noqa: E402
@@ -144,7 +146,7 @@ class Scanner(unittest.TestCase):
 
     def test_oversold_draft(self):
         m = self.mkt({"BHP.AX": falling(), "CBA.AX": [100.0 + i * 0.1 for i in range(300)]})
-        new, vetoed = scanner.scan(m, self.a, scanner.DEFAULT_RULE, S, [], self.now)
+        new, vetoed = scanner.scan(m, self.a, LIVE_RULE, S, [], self.now)
         self.assertEqual([r["ticker"] for r in new], ["BHP.AX"])
         r = new[0]
         self.assertAlmostEqual(r["stop"], round(r["entry"] * 0.95, 3))
@@ -161,18 +163,18 @@ class Scanner(unittest.TestCase):
 
     def test_recent_and_pending_skipped(self):
         m = self.mkt({"BHP.AX": falling()})
-        self.assertEqual(scanner.scan(m, self.a, scanner.DEFAULT_RULE, S, [], self.now, recent={"BHP.AX"})[0], [])
+        self.assertEqual(scanner.scan(m, self.a, LIVE_RULE, S, [], self.now, recent={"BHP.AX"})[0], [])
 
     def test_time_exit_and_target(self):
         m = self.mkt({"BHP.AX": [100.0] * 300})
         pos = {"ticker": "BHP.AX", "shares": 10, "entry": 90.0, "entry_px": 90.0, "fees": 5.0, "stop": 80.0, "target": 99.0,
                "opened": (self.now - timedelta(days=3)).isoformat()}
         self.a["positions"] = [pos]
-        new, _ = scanner.scan(m, self.a, scanner.DEFAULT_RULE, S, [], self.now)
+        new, _ = scanner.scan(m, self.a, LIVE_RULE, S, [], self.now)
         self.assertEqual(new[0]["side"], "SELL")
         self.assertIn("profit target", new[0]["reason"])
         pos["target"], pos["hold_days"], pos["opened"] = None, 5, (self.now - timedelta(days=20)).isoformat()
-        new, _ = scanner.scan(m, self.a, scanner.DEFAULT_RULE, S, [], self.now)
+        new, _ = scanner.scan(m, self.a, LIVE_RULE, S, [], self.now)
         self.assertIn("trading days", new[0]["reason"])
 
 
@@ -181,6 +183,7 @@ class Engine(unittest.TestCase):
 
     def setUp(self):
         DB.clear()
+        DB["system/active_rule"] = LIVE_RULE
         self.pushes = Pushes()
         notify.push = self.pushes
         self.series = {"BHP.AX": falling()}
@@ -241,6 +244,7 @@ class Engine(unittest.TestCase):
         _, recs = self.run_at(eve + timedelta(minutes=5))
         self.assertEqual(recs[0]["status"], "rejected")
         DB.clear()
+        DB["system/active_rule"] = LIVE_RULE
         _, recs = self.run_at(eve)
         _, recs = self.run_at(syd(2026, 12, 10, 9, 0))      # past "next trading day close"
         self.assertEqual(recs[0]["status"], "expired")
@@ -248,6 +252,15 @@ class Engine(unittest.TestCase):
     def test_no_scan_before_close_or_without_data(self):
         _, recs = self.run_at(syd(2026, 12, 8, 15, 0))
         self.assertEqual(recs, [])
+
+
+class Paused(unittest.TestCase):
+    def test_paused_rule_drafts_no_buys(self):
+        now = syd(2026, 12, 8, 17, 0)
+        m = FakeMarket(now, {})
+        m.daily_map = {"BHP.AX": daily("2026-12-08", falling()), BENCH: daily("2026-12-08", [100.0] * 300)}
+        self.assertTrue(scanner.DEFAULT_RULE["paused"])
+        self.assertEqual(scanner.scan(m, account.new_account(now, 100.0), scanner.DEFAULT_RULE, S, [], now), ([], []))
 
 
 class Alerts(unittest.TestCase):

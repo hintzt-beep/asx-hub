@@ -247,6 +247,9 @@ with home:
 with sig:
     st.markdown(f'<div class="sub" style="margin-bottom:6px">Rule: {h(scanner.plain(RULE))} Evidence: {h(scanner.EVIDENCE.get(RULE.get("evidence", "weak"), ""))}</div>',
                 unsafe_allow_html=True)
+    if RULE.get("paused"):
+        st.markdown(f'<div class="card"><b>Buy signals are paused.</b><div class="sub" style="margin-top:4px">{h(RULE.get("paused_why", ""))}</div></div>',
+                    unsafe_allow_html=True)
     if not waiting:
         st.markdown('<div class="card sub">Nothing waiting. The scanner checks the ASX each trading evening after the close.</div>', unsafe_allow_html=True)
     for r in waiting:
