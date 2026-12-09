@@ -59,9 +59,10 @@ swap to a 20% trailing stop once the price is ~19% up.
 no new buys after a 3% down day or while 15% below the peak, no trade if fees > 2%, limit = entry + 2%.
 
 ## Done
-- 9 Dec (night): max open positions 4 -> 6 (Ty's request). Buy signals are now ranked best first (3-month rise up to the signal day,
-  `lab.rank_score`), so free slots go to the strongest; rank shows on the signal card and alert. The lab can replay the same ranking
-  (`G["rank"] = "momentum"`); `python backtest.py --compare` prints list order vs best first x 4 vs 6 slots. Android app checks
+- 9 Dec (night): max open positions 4 -> 6 (Ty's request). Tested ranking signals best first (3-month rise, `lab.rank_score`,
+  lab `G["rank"]="momentum"`) with `python backtest.py --compare`: list order 4 slots test +82.9% (holds up); best first 4 slots +32.9%
+  (fails); list order 6 slots +60.4% (holds up, but less than 4); best first 6 slots +17.0% (fails). VAS test +38.3%.
+  Ranking is therefore OFF in the scanner (list order, as tested). 6 slots kept for now; Ty to decide 4 vs 6. Android app checks
   `version.json` on the apk branch at launch and offers the newer APK (Update / Later). Tests: best signal gets the last slot.
 - 9 Dec: GitHub was starting the */5 engine runs hours late (none in market hours), so approved buys sat unfilled. alerter.py --loop now keeps a run going every 5 min from 9:55am to 4:50pm Sydney on weekdays (max ~5h45m; the next queued run carries on). Tests: BusyWindow.
 - 8 Dec 2026 (evening): Crypto section (`crypto.py`, Crypto page): its own A$5,000 paper account vs Buy and Hold Bitcoin, live while

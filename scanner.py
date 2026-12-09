@@ -135,13 +135,11 @@ def scan(mkt, a, rule, s, pending, now, recent=()):
         if not sig[i]:
             continue
         rec = draft_buy(rule, t, df, f, i, a, s, now)
-        rec["strength_3m_pct"] = round(lab.rank_score(df["Close"].values, i) * 100, 1)
         found.append(rec)
 
-    # Best first: when there are more signals than free slots, the slots go to the strongest 3-month risers
-    found.sort(key=lambda r: -r["strength_3m_pct"])
-    for n, rec in enumerate(found, 1):
-        rec["rank"] = f"{n} of {len(found)}"
+    # Signals are taken in list order. Ranking best first (strongest 3-month rise) was tested on 9 Dec and did much worse
+    # (test +32.9% vs +82.9% with 4 slots; +17.0% vs +60.4% with 6), so it is off. `backtest.py --compare` re-runs that test.
+    for rec in found:
         ok, no = risk.check(rec, a, s, waiting, now)
         if ok:
             out.append(rec)
