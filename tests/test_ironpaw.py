@@ -124,7 +124,7 @@ class RiskCheck(unittest.TestCase):
         self.assertFalse(risk.check(rec_for("BHP.AX", cash=200.0), small, S, set(), self.now)[0])        # fees over 2% / no shares
         account.buy(a, rec_for("BHP.AX"), 45.0, self.now)
         self.assertIn("You already hold it.", risk.check(rec_for("BHP.AX"), a, S, set(), self.now)[1])
-        self.assertFalse(risk.check(rec_for("CBA.AX"), a, S, {"NAB.AX", "WBC.AX", "ANZ.AX"}, self.now)[0])  # max 4 open
+        self.assertFalse(risk.check(rec_for("CBA.AX"), a, S, {"NAB.AX", "WBC.AX", "ANZ.AX", "TLS.AX", "WES.AX"}, self.now)[0])  # max 6 open
         a["peak"] = 20000.0
         self.assertTrue(any("loss brake" in x for x in risk.check(rec_for("CSL.AX"), a, S, set(), self.now)[1]))
 
@@ -155,6 +155,18 @@ class Scanner(unittest.TestCase):
         self.assertIn("RSI", r["reason"])
         self.assertLessEqual(r["max_loss"], 105)
         self.assertEqual(r["status"], "pending")
+
+    def test_best_signal_gets_the_last_slot(self):
+        from data import UNIVERSE
+        first, later = [x for x in UNIVERSE if x in ("BHP.AX", "CSL.AX")]   # list order
+        weak = falling()
+        up = [50.0 + i * 0.8 for i in range(294)]
+        strong = up + [up[-1] * 0.95 ** k for k in range(1, 7)]  # rose much more over the 3 months before its dip
+        m = self.mkt({first: weak, later: strong})
+        new, vetoed = scanner.scan(m, self.a, LIVE_RULE, dict(S, max_open=1), [], self.now)
+        self.assertEqual([r["ticker"] for r in new], [later])
+        self.assertEqual(new[0]["rank"], "1 of 2")
+        self.assertEqual([r["ticker"] for r in vetoed], [first])
 
     def test_default_trend_dip_rule(self):
         m = self.mkt({"BHP.AX": [100.0 + 0.3 * i for i in range(300)], "CBA.AX": [200.0 - 0.3 * i for i in range(300)]})

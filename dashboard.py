@@ -291,6 +291,7 @@ if page == "Signals":
         if r["side"] == "BUY":
             body = (f'<div class="sub">{h(r["name"])} · ${r["entry"]:,.2f} last close (delayed) · valid until {when(r["valid_until"])}</div>'
                     f'<div style="margin:8px 0; font-size:0.9rem">{h(r["reason"])}</div>'
+                    + (line("Rank", f'{r["rank"]} today · {r["strength_3m_pct"]:+.1f}% over 3 months') if r.get("rank") else "")
                     + line("Entry (limit)", f'${r["entry"]:,.2f} (up to ${r["limit"]:,.2f})')
                     + line("Stop loss", f'<span style="color:{RED}">${r["stop"]:,.2f}</span> ({(r["stop"] / r["entry"] - 1) * 100:.1f}%)')
                     + line("Target", f'<span style="color:{GREEN}">${r["target"]:,.2f}</span>' if r.get("target") else "None: hold until the stop")

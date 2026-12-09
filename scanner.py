@@ -122,6 +122,7 @@ def scan(mkt, a, rule, s, pending, now, recent=()):
             out.append(draft_sell(pos, float(last["Close"]), reason, now, bar))
 
     # New buys (none while the rule is paused; exits above still run)
+    found = []
     for t in ([] if rule.get("paused") else UNIVERSE):
         if t in recent:
             continue
@@ -134,10 +135,17 @@ def scan(mkt, a, rule, s, pending, now, recent=()):
         if not sig[i]:
             continue
         rec = draft_buy(rule, t, df, f, i, a, s, now)
+        rec["strength_3m_pct"] = round(lab.rank_score(df["Close"].values, i) * 100, 1)
+        found.append(rec)
+
+    # Best first: when there are more signals than free slots, the slots go to the strongest 3-month risers
+    found.sort(key=lambda r: -r["strength_3m_pct"])
+    for n, rec in enumerate(found, 1):
+        rec["rank"] = f"{n} of {len(found)}"
         ok, no = risk.check(rec, a, s, waiting, now)
         if ok:
             out.append(rec)
-            waiting.add(t)
+            waiting.add(rec["ticker"])
         else:
             rec.update(status="vetoed", veto=no)
             vetoed.append(rec)

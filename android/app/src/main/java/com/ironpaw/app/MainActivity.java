@@ -1,6 +1,7 @@
 package com.ironpaw.app;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
@@ -11,9 +12,19 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.Scanner;
+
 /** Iron Paw: opens the Iron Paw web app full screen. Links to anywhere else (CommSec, news) open in the phone's browser. */
 public class MainActivity extends Activity {
     private WebView web;
+    private boolean checkedForUpdate = false;
+
+    // Each new build publishes {"version": N} next to the APK; if N is newer than this app, offer the update.
+    private static final String VERSION_URL = "https://raw.githubusercontent.com/hintzt-beep/asx-hub/apk/version.json";
+    private static final String APK_URL = "https://github.com/hintzt-beep/asx-hub/raw/apk/IronPaw.apk";
 
     @Override
     protected void onCreate(Bundle saved) {
@@ -50,6 +61,43 @@ public class MainActivity extends Activity {
         });
         setContentView(web);
         if (saved != null) web.restoreState(saved); else web.loadUrl(BuildConfig.APP_URL);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (!checkedForUpdate) {
+            checkedForUpdate = true;
+            new Thread(this::checkForUpdate).start();
+        }
+    }
+
+    private void checkForUpdate() {
+        try {
+            HttpURLConnection c = (HttpURLConnection) new URL(VERSION_URL).openConnection();
+            c.setConnectTimeout(5000);
+            c.setReadTimeout(5000);
+            c.setUseCaches(false);
+            String body;
+            try (InputStream in = c.getInputStream(); Scanner sc = new Scanner(in, "UTF-8").useDelimiter("\\A")) {
+                body = sc.hasNext() ? sc.next() : "";
+            }
+            final int latest = Integer.parseInt(body.replaceAll("[^0-9]", ""));
+            if (latest > BuildConfig.VERSION_CODE) {
+                runOnUiThread(() -> {
+                    if (isFinishing()) return;
+                    new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                        .setTitle("Iron Paw update available")
+                        .setMessage("A newer version (build " + latest + ") is ready. You have build " + BuildConfig.VERSION_CODE
+                            + ".\n\nTap Update to download it, then open the download and tap Install. Your account and history stay as they are.")
+                        .setPositiveButton("Update", (d, w) -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(APK_URL))))
+                        .setNegativeButton("Later", null)
+                        .show();
+                });
+            }
+        } catch (Exception ignored) {
+            // no internet or no version file yet: just open the app as normal
+        }
     }
 
     @Override

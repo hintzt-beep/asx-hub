@@ -14,6 +14,7 @@ from datetime import datetime, timezone
 import numpy as np
 import pandas as pd
 
+import risk
 import scanner
 import strategy_lab as lab
 from data import BENCH, UNIVERSE as STOCKS
@@ -41,8 +42,9 @@ def build(prices, rule):
     return bench, {"data": data, "fees": {"commsec": None}, "t0": t0, "split": split, "mid": mid, "t1": t1}
 
 
-def run(prices, rule):
+def run(prices, rule, rank="hash"):
     bench, payload = build(prices, rule)
+    payload["rank"] = rank
     lab.init_worker(payload)
     spec = (rule["family"], rule["params"], rule.get("regime", ""), rule["exit"])
     _, res = lab.run_one((0, *spec, 0))
@@ -68,9 +70,24 @@ def run(prices, rule):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--no-save", action="store_true")
+    ap.add_argument("--compare", action="store_true", help="signal order (list vs best first) x 4 or 6 slots; prints, saves nothing")
     a = ap.parse_args()
     from store import get
     rule = get("system", "active_rule", None) or scanner.DEFAULT_RULE
+    if a.compare:
+        print("Saved risk settings in use:", risk.settings(get("system", "settings", None)))
+        prices = lab.load_real(STOCKS, BENCH)
+        for slots in (4, 6):
+            for rank in ("hash", "momentum"):
+                lab.MAX_OPEN, lab.MAX_POS = slots, min(0.25, 1 / slots)
+                out = run(prices, rule, rank)
+                r, bh = out["result"], out["buy_and_hold"]
+                print(f"{slots} slots, {'best first' if rank == 'momentum' else 'list order'}: "
+                      f"practice {r['practice']['return_pct']:+.1f}% vs VAS {bh['practice']:+.1f}% | "
+                      f"test {r['test']['return_pct']:+.1f}% (halves {r['test_a']['return_pct']:+.1f}/{r['test_b']['return_pct']:+.1f}, "
+                      f"worst drop {r['test']['max_drop_pct']}%, {r['test']['trades']} trades) vs VAS {bh['test']:+.1f}%, "
+                      f"luck bar {out['luck_bar_test_pct']:+.1f}% -> {out['verdict']}")
+        return
     out = run(lab.load_real(STOCKS, BENCH), rule)
     r, bh = out["result"], out["buy_and_hold"]
     print(out["plain"])

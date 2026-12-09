@@ -11,7 +11,7 @@ from data import SECTORS
 DEFAULTS = {
     "risk_per_trade_pct": 1.0,     # a stop-out loses about this % of the account, fees included
     "max_position_pct": 25.0,      # most of the account in one share
-    "max_open": 4,                 # most positions at once (matches the Strategy Lab)
+    "max_open": 6,                 # most positions at once (raised from 4 on 9 Dec at Ty's request)
     "max_sector_pct": 50.0,        # most of the account in one sector
     "daily_loss_limit_pct": 3.0,   # no new buys after the account falls this much in a day
     "loss_brake_pct": 15.0,        # no new buys while the account is this far below its peak

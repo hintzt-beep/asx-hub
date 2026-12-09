@@ -3,6 +3,10 @@ on:
   schedule:
     - cron: "0 10 * * 0"     # Sunday night: backtest of the active rule (9pm Melbourne in daylight saving)
   workflow_dispatch:
+    inputs:
+      args:
+        description: "extra arguments, e.g. --compare"
+        default: ""
 concurrency:
   group: backtest
   cancel-in-progress: false
@@ -16,7 +20,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install yfinance pandas numpy
-      - run: python backtest.py
+      - run: python backtest.py ${{ github.event.inputs.args }}
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}

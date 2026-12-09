@@ -287,6 +287,14 @@ def init_worker(payload):
     G.update(payload)
 
 
+def rank_score(C, i, look=63):
+    """How strongly a share has risen over the 3 months (63 trading days) up to bar i. Used to pick the best signals
+    first when there are more than free slots. Higher is better; too little history scores lowest."""
+    if i < look or not C[i - look] > 0:
+        return -1e9
+    return float(C[i] / C[i - look] - 1)
+
+
 def all_trades(fam, p, regime, ex, seed=0, sid=0):
     """Every trade the rule makes on every share: (entry_day, exit_day, entry_px, exit_px)."""
     all_tr = []
@@ -301,7 +309,11 @@ def all_trades(fam, p, regime, ex, seed=0, sid=0):
         idx = d["idx"]
         # 5th field: a neutral tie-break for same-day entries (a hash of share + day), so the portfolio never prefers
         # trades by when they end. Before 8 Dec 2026 ties were broken by exit day, which peeked at the future.
-        all_tr += [(idx[a], idx[b], pa, pb, zlib.crc32(f"{t}{idx[a]}".encode())) for a, b, pa, pb in trades_for(d, sig, ex)]
+        if G.get("rank") == "momentum":  # best first: strongest 3-month gain up to the signal day (past data only)
+            C = d["C"]
+            all_tr += [(idx[a], idx[b], pa, pb, -rank_score(C, a - 1)) for a, b, pa, pb in trades_for(d, sig, ex)]
+        else:
+            all_tr += [(idx[a], idx[b], pa, pb, zlib.crc32(f"{t}{idx[a]}".encode())) for a, b, pa, pb in trades_for(d, sig, ex)]
     return all_tr
 
 

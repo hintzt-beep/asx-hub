@@ -48,6 +48,7 @@ def buy_text(r, acct_value):
              f"Max loss if stopped: ${r['max_loss']:,.2f} incl. CommSec fees ${r['fee_in']:g} in + ${r['fee_out']:g} out "
              f"({r['max_loss'] / acct_value * 100:.1f}% of account)",
              f"Why: {r['reason']}",
+             *([f"Rank: {r['rank']} today ({r['strength_3m_pct']:+.1f}% over 3 months)"] if r.get("rank") else []),
              f"Evidence: {r.get('evidence', 'weak')}" + (" (practice only, could be luck)" if r.get("evidence") == "unproven" else ""),
              "",
              "To place it for real:",

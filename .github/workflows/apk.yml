@@ -23,5 +23,6 @@ jobs:
           mkdir -p /tmp/out && cp android/app/build/outputs/apk/release/app-release.apk /tmp/out/IronPaw.apk
           git config user.name "apk bot" && git config user.email "apk-bot@users.noreply.github.com"
           git checkout --orphan apk && git rm -rq --cached . && git clean -fdxq
-          cp /tmp/out/IronPaw.apk . && git add IronPaw.apk && git commit -qm "Iron Paw APK build ${{ github.run_number }}"
+          cp /tmp/out/IronPaw.apk . && echo '{"version": ${{ github.run_number }}}' > version.json
+          git add IronPaw.apk version.json && git commit -qm "Iron Paw APK build ${{ github.run_number }}"
           git push -fq origin apk
