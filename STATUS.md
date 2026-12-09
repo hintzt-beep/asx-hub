@@ -59,6 +59,7 @@ swap to a 20% trailing stop once the price is ~19% up.
 no new buys after a 3% down day or while 15% below the peak, no trade if fees > 2%, limit = entry + 2%.
 
 ## Done
+- 9 Dec: GitHub was starting the */5 engine runs hours late (none in market hours), so approved buys sat unfilled. alerter.py --loop now keeps a run going every 5 min from 9:55am to 4:50pm Sydney on weekdays (max ~5h45m; the next queued run carries on). Tests: BusyWindow.
 - 8 Dec 2026 (evening): Crypto section (`crypto.py`, Crypto page): its own A$5,000 paper account vs Buy and Hold Bitcoin, live while
   the app is open (refreshes every minute, `st.fragment(run_every=60)`), no phone alerts. Rule = best sturdy survivor of the lab's
   new 1-hour crypto market: buy a coin after a 10%+ drop over 10 hourly bars; stop 5%; sell after 8 hours. Lab: practice +6.87% (89

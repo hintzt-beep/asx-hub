@@ -1,7 +1,7 @@
 name: alerts
 on:
   schedule:
-    - cron: "*/5 * * * *"     # the Iron Paw engine: fills, stops, evening scan, alerts (GitHub often runs it less often)
+    - cron: "*/5 * * * *"     # the Iron Paw engine. GitHub often starts these hours late, so a run that lands in market hours loops every 5 min
   workflow_dispatch:
 concurrency:
   group: alerts
@@ -9,13 +9,14 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
+    timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - run: pip install yfinance pandas numpy
-      - run: python alerter.py --once
+      - run: python alerter.py --loop   # during market hours it keeps going every 5 minutes
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}

@@ -290,6 +290,26 @@ class Engine(unittest.TestCase):
         self.assertEqual(recs, [])
 
 
+class BusyWindow(unittest.TestCase):
+    def test_window(self):
+        self.assertTrue(alerter.busy_window(syd(2026, 12, 9, 12, 34)))
+        self.assertTrue(alerter.busy_window(syd(2026, 12, 9, 16, 45)))
+        self.assertFalse(alerter.busy_window(syd(2026, 12, 9, 9, 0)))
+        self.assertFalse(alerter.busy_window(syd(2026, 12, 9, 17, 30)))
+        self.assertFalse(alerter.busy_window(syd(2026, 12, 12, 12, 0)))  # Saturday
+
+    def test_loop_stops_outside_window(self):
+        calls = []
+        old_run, old_crypto, old_win = alerter.run, alerter.run_crypto, alerter.busy_window
+        alerter.run, alerter.run_crypto = (lambda now=None: calls.append("run")), (lambda now: None)
+        alerter.busy_window = lambda now: False
+        try:
+            alerter.loop(every=1)
+        finally:
+            alerter.run, alerter.run_crypto, alerter.busy_window = old_run, old_crypto, old_win
+        self.assertEqual(calls, ["run"])
+
+
 class Paused(unittest.TestCase):
     def test_paused_rule_drafts_no_buys(self):
         now = syd(2026, 12, 8, 17, 0)

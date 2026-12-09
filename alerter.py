@@ -164,8 +164,30 @@ def run(now=None):
             print("Summary failed:", e)
 
 
+def busy_window(now):
+    """Weekdays 9:55am to 4:50pm Sydney: market hours plus the closing auction and the evening scan."""
+    s = now.astimezone(SYD)
+    return s.weekday() < 5 and (9, 55) <= (s.hour, s.minute) <= (16, 50)
+
+
+def loop(max_minutes=345, every=300):
+    """GitHub delays scheduled runs by hours, so once a run starts during the busy window it keeps going: one pass every
+    5 minutes until the window ends (or ~5h45m, under GitHub's 6-hour job limit; the next queued run carries on)."""
+    import time
+    start = time.time()
+    while True:
+        now = datetime.now(timezone.utc)
+        run(now)
+        run_crypto(now)
+        if not busy_window(datetime.now(timezone.utc)) or time.time() - start > max_minutes * 60:
+            return
+        time.sleep(every - (time.time() - start) % every)
+
+
 if __name__ == "__main__":
-    if "--once" in sys.argv:
+    if "--loop" in sys.argv:
+        loop()
+    elif "--once" in sys.argv:
         run()
         run_crypto(datetime.now(timezone.utc))
     else:
