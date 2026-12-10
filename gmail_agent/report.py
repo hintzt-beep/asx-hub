@@ -8,8 +8,10 @@ from datetime import datetime, timezone
 from . import rules
 from .classifier import Classification, classify
 from .gmail_service import GmailService, MessageMeta
+from .important import importance
 
 LABEL_PREFIX = "Agent/"
+IMPORTANT_LABEL = LABEL_PREFIX + "Important"
 
 
 @dataclass(frozen=True)
@@ -20,9 +22,11 @@ class ProposedAction:
     reason: str
 
 
-def propose(c: Classification) -> list[ProposedAction]:
-    """Actions the agent would take for one email. Dry-run only in this increment."""
+def propose(c: Classification, important: bool = False, why: list[str] | tuple = ()) -> list[ProposedAction]:
+    """Labels (and logged-only spam proposals) the agent would give one email."""
     actions: list[ProposedAction] = []
+    if important:
+        actions.append(ProposedAction(c.message_id, "label", IMPORTANT_LABEL, ", ".join(why)))
     if c.spam_level == "high":
         actions.append(ProposedAction(c.message_id, "spam", "", "; ".join(c.reasons)))
         return actions  # spam gets no other labels
@@ -47,6 +51,7 @@ class DryRunReport:
     spam_review: int
     protected: int
     actions: Counter
+    important: int
     api_calls: int
     finished_at: str
     rows: list[tuple[MessageMeta, Classification, list[ProposedAction]]] = field(default_factory=list)
@@ -58,7 +63,8 @@ class DryRunReport:
             if self.by_category.get(cat):
                 lines.append(f"  {cat}: {self.by_category[cat]}")
         lines += [
-            f"Needs action: {self.urgent}   Needs reply: {self.needs_reply}   Protected senders: {self.protected}",
+            f"Important: {self.important}   Needs action: {self.urgent}   Needs reply: {self.needs_reply}   "
+            f"Protected senders: {self.protected}",
             f"Likely spam (would move to Spam): {self.spam_high}   Suspicious (for your review): {self.spam_review}",
             "Would do: " + (", ".join(f"{n} x {k}" for k, n in sorted(self.actions.items())) or "nothing"),
             f"Gmail API calls: {self.api_calls}. Finished {self.finished_at}.",
@@ -66,11 +72,13 @@ class DryRunReport:
         return "\n".join(lines)
 
 
-def build_report(messages: list[MessageMeta], api_calls: int = 0, keep_rows: int = 0) -> DryRunReport:
+def build_report(messages: list[MessageMeta], api_calls: int = 0, keep_rows: int = 0,
+                 contacts: set[str] | None = None) -> DryRunReport:
     rows = []
     for m in messages:
         c = classify(m)
-        rows.append((m, c, propose(c)))
+        imp, why = importance(m, c, contacts or set())
+        rows.append((m, c, propose(c, imp, why)))
     actions = Counter()
     for _, _, acts in rows:
         for a in acts:
@@ -85,12 +93,14 @@ def build_report(messages: list[MessageMeta], api_calls: int = 0, keep_rows: int
         spam_review=sum(c.spam_level == "review" for c in cls),
         protected=sum(c.protected for c in cls),
         actions=actions,
+        important=sum(any(a.value == IMPORTANT_LABEL for a in acts) for _, _, acts in rows),
         api_calls=api_calls,
         finished_at=datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
         rows=rows[:keep_rows],
     )
 
 
-def run_dry_run(service: GmailService, query: str, limit: int, keep_rows: int = 0) -> DryRunReport:
+def run_dry_run(service: GmailService, query: str, limit: int, keep_rows: int = 0,
+                contacts: set[str] | None = None) -> DryRunReport:
     messages = service.recent(query, limit)
-    return build_report(messages, service.api_calls, keep_rows)
+    return build_report(messages, service.api_calls, keep_rows, contacts)

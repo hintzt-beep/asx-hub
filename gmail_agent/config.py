@@ -36,6 +36,7 @@ class Settings:
     client_id: str
     client_secret: str
     refresh_token: str
+    digest_detail: str = "full"   # "full" = sender + short subject of important emails, "counts" = numbers only
 
     @property
     def has_credentials(self) -> bool:
@@ -51,4 +52,5 @@ def load() -> Settings:
         client_id=os.environ.get("GMAIL_CLIENT_ID", "").strip(),
         client_secret=os.environ.get("GMAIL_CLIENT_SECRET", "").strip(),
         refresh_token=os.environ.get("GMAIL_REFRESH_TOKEN", "").strip(),
+        digest_detail="counts" if os.environ.get("GMAIL_DIGEST_DETAIL", "").strip().lower() == "counts" else "full",
     )

@@ -1,17 +1,21 @@
 name: gmail
-# Personal Gmail agent. Run by hand: Actions > gmail > Run workflow.
+# Personal Gmail agent. Runs by itself every 30 minutes (labels + spam rescue) and sends a phone
+# summary at 7am Sydney. It changes Gmail only when the repo variable GMAIL_DRY_RUN is 0.
 # This repo is public, so these logs are public: the agent prints counts only, never senders,
 # subjects or bodies. Turn the agent off by setting the repo variable GMAIL_AGENT_ENABLED to 0.
 on:
+  schedule:
+    - cron: "7,37 * * * *"   # every 30 min: label new mail, rescue genuine mail from Spam
+    - cron: "0 20 * * *"     # 7am Sydney in daylight saving (6am in winter): daily phone summary
   workflow_dispatch:
     inputs:
       command:
-        description: "report = show sorting, apply = add Agent/ labels, undo = remove the last apply's labels, scan = counts"
+        description: "run = labels + spam rescue, digest = phone summary, report = preview, apply / rescue / undo, contacts = refresh, scan = counts"
         type: choice
-        options: [report, apply, undo, scan]
+        options: [report, run, digest, apply, rescue, undo, contacts, scan]
         default: report
       dry_run:
-        description: "Dry run (changes nothing). Untick to really apply or undo."
+        description: "Dry run (changes nothing). Untick to really apply, rescue or undo."
         type: boolean
         default: true
   pull_request:
@@ -26,6 +30,7 @@ permissions:
   contents: read
 jobs:
   test:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -33,10 +38,10 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r gmail_agent/requirements.txt
-      - run: python -m unittest tests.test_actions tests.test_classifier tests.test_gmail_agent -v   # Gmail tests only (Iron Paw has its own check)
+      - run: python -m unittest tests.test_actions tests.test_classifier tests.test_gmail_agent tests.test_important -v   # Gmail tests only (Iron Paw has its own check)
   scan:
     needs: test
-    if: github.event_name == 'workflow_dispatch'
+    if: ${{ !cancelled() && needs.test.result != 'failure' && (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -45,13 +50,16 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r gmail_agent/requirements.txt
-      - run: python -m gmail_agent.cli ${{ inputs.command || 'report' }}
+      - run: python -m gmail_agent.cli ${{ github.event_name == 'schedule' && (github.event.schedule == '0 20 * * *' && 'digest' || 'run') || inputs.command }}
         env:
           GMAIL_AGENT_ENABLED: ${{ vars.GMAIL_AGENT_ENABLED || '1' }}
-          GMAIL_DRY_RUN: ${{ inputs.dry_run == false && '0' || '1' }}
+          # Manual runs: the tickbox. Scheduled runs: the repo variable GMAIL_DRY_RUN (dry until you set it to 0).
+          GMAIL_DRY_RUN: ${{ github.event_name == 'schedule' && (vars.GMAIL_DRY_RUN || '1') || (inputs.dry_run == false && '0' || '1') }}
           GMAIL_WORK_DOMAINS: ${{ vars.GMAIL_WORK_DOMAINS }}
+          GMAIL_DIGEST_DETAIL: ${{ vars.GMAIL_DIGEST_DETAIL || 'full' }}
           GMAIL_CLIENT_ID: ${{ secrets.GMAIL_CLIENT_ID }}
           GMAIL_CLIENT_SECRET: ${{ secrets.GMAIL_CLIENT_SECRET }}
           GMAIL_REFRESH_TOKEN: ${{ secrets.GMAIL_REFRESH_TOKEN }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+          NTFY_TOPIC_TY: ${{ secrets.NTFY_TOPIC_TY }}
