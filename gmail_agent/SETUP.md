@@ -41,8 +41,22 @@ Secrets are encrypted and never shown in logs, even though the repo is public.
 ## 6. Test it
 Repo > **Actions > gmail > Run workflow**. The log shows counts only (nothing private).
 
+## 7. Switch on the automatic agent
+The workflow runs by itself every 30 minutes and sends a phone summary at 7am, but it stays in
+**dry run** (changes nothing) until you say so:
+1. Repo > **Settings > Secrets and variables > Actions > Variables > New repository variable**
+2. Name `GMAIL_DRY_RUN`, value `0`. (Set it back to `1` any time to pause changes.)
+
+What it then does: adds `Agent/...` labels (incl. **Agent/Important**) and moves genuine important
+mail out of Spam (**Agent/Rescued from spam**). It never deletes, archives or sends anything.
+
 ## Good to know
-- **Testing mode logins expire after 7 days.** Fine for now. Before the agent runs on a schedule we'll
-  switch the app to "In production" (Audience > Publish app) so the token lasts.
-- **Switch the agent off:** Settings > Secrets and variables > Actions > **Variables** > `GMAIL_AGENT_ENABLED` = `0`.
+- **Keep the login from expiring:** Google Auth Platform > **Audience > Publish app** (In production).
+  While the app is in "Testing", Google expires the login every 7 days. You'll see an "unverified app"
+  warning once when you next run connect-gmail.bat; that's normal for your own app.
+- **Phone summary privacy:** it shows sender names and short subjects of important emails. For numbers
+  only, add the repo variable `GMAIL_DIGEST_DETAIL` = `counts`.
+- **Undo:** Actions > gmail > Run workflow > `undo`, untick Dry run. Reverses the last run's labels and
+  rescues (rescued emails go back to Spam).
+- **Switch the agent off:** repo variable `GMAIL_AGENT_ENABLED` = `0`.
 - **Revoke access any time:** https://myaccount.google.com/permissions > Gmail agent > Remove access.

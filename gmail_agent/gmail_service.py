@@ -129,14 +129,14 @@ class GmailService:
         data = self._run(self._client.users().labels().get(userId="me", id=label_id))
         return {"total": int(data.get("messagesTotal", 0)), "unread": int(data.get("messagesUnread", 0))}
 
-    def list_message_ids(self, query: str, limit: int) -> Iterator[str]:
-        """Page through matching message ids, stopping at `limit`."""
+    def list_message_ids(self, query: str, limit: int, include_spam: bool = False) -> Iterator[str]:
+        """Page through matching message ids, stopping at `limit`. Spam/Trash only if include_spam."""
         token: str | None = None
         seen = 0
         while seen < limit:
             page = self._run(self._client.users().messages().list(
                 userId="me", q=query, maxResults=min(100, limit - seen), pageToken=token,
-                includeSpamTrash=False,
+                includeSpamTrash=include_spam,
             ))
             for item in page.get("messages", []):
                 yield item["id"]
@@ -164,8 +164,19 @@ class GmailService:
             internal_date_ms=int(data.get("internalDate", 0) or 0),
         )
 
-    def recent(self, query: str, limit: int) -> list[MessageMeta]:
-        return [self.get_meta(mid) for mid in self.list_message_ids(query, limit)]
+    def recent(self, query: str, limit: int, include_spam: bool = False) -> list[MessageMeta]:
+        return [self.get_meta(mid) for mid in self.list_message_ids(query, limit, include_spam)]
+
+    def sent_recipients(self, limit: int = 400, query: str = "in:sent newer_than:2y") -> list[str]:
+        """Raw To/Cc header values of mail you sent (used to know who your real contacts are)."""
+        out: list[str] = []
+        for mid in self.list_message_ids(query, limit):
+            data = self._run(self._client.users().messages().get(
+                userId="me", id=mid, format="metadata", metadataHeaders=["To", "Cc"], fields="payload/headers",
+            ))
+            out += [str(h.get("value", "")) for h in (data.get("payload") or {}).get("headers", [])
+                    if str(h.get("name", "")).lower() in ("to", "cc")]
+        return out
 
     # ---- Changes (only used when dry-run is off). Adding/removing labels only. ----
 

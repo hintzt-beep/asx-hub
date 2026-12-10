@@ -90,6 +90,13 @@ no new buys after a 3% down day or while 15% below the peak, no trade if fees > 
 - Before Dec: cloud setup (Supabase, GitHub Actions, Streamlit Cloud), Strategy Lab, neo punk look (acid green #9BFF57, cut-corner
   panels, Chakra Petch / Share Tech Mono, robot bear). Full history is in git.
 
+## Gmail agent (separate from Iron Paw: `gmail_agent/`, `.github/workflows/gmail.yml`)
+- Rule-based, no AI: reads headers and labels only (never bodies). Scope `gmail.modify` (never permanent delete). Setup: `gmail_agent/SETUP.md`; login via `connect-gmail.bat` on Ty's PC (`C:\Users\User\trading-dashboard\gmail-setup`).
+- Sorts mail into `Agent/<category>` labels plus `Agent/Needs action`, `Agent/Needs reply`, `Agent/Review`.
+- Increment 4 (10 Dec): goal "never lose an important email". `Agent/Important` = protected senders (bank, bills, work, security), urgent, needs reply, people Ty has emailed (from Sent mail, stored as sha256 hashes in Supabase `Ty/gmail_contacts`, refreshed weekly), starred, or Gmail-important non-marketing. Spam rescue: recent Spam checked every run; moved back to Inbox with `Agent/Rescued from spam` only if from a protected sender's real domain with DMARC pass, or a verified contact. Never re-rescues mail Ty put back in Spam. Daily 7am ntfy summary (NTFY_TOPIC_TY): important list, needs action/reply, rescues; tells the phone if the Gmail login has expired. Schedule: every 30 min `run` (labels + rescue), 7am `digest`; scheduled runs change Gmail only when repo variable `GMAIL_DRY_RUN` = 0. Every change logged first in Supabase `Ty/gmail_audit`; `undo` reverses labels and rescues. Deliberately not built: deleting, archiving, auto-moving to Spam, sending replies.
+- Labels applied once by hand on 25 Oct (36 labels). Paused 26 Oct to 10 Dec, so the Google login (Testing mode, 7-day expiry) needs renewing: publish the app to Production, re-run connect-gmail.bat, update GMAIL_REFRESH_TOKEN.
+- Tests: 121 Gmail checks (`python -m unittest tests.test_actions tests.test_classifier tests.test_gmail_agent tests.test_important`).
+
 ## Tests
 - `python -m unittest discover -s tests -t .` : `tests/test_ironpaw.py` covers fees, sizing, every risk veto, the scanner (signal,
   unfinished bar ignored, repeat suppression, target/time exits), the engine end to end (scan -> alert -> approve -> limit wait -> fill

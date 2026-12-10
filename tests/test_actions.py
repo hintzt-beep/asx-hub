@@ -106,7 +106,8 @@ class ApplyTests(unittest.TestCase):
     def test_one_batch_call_per_label(self):
         client = FakeClient([msg(i, sender="AGL <b@agl.com.au>", subject="Bill") for i in range(25)], page_size=50)
         run(client, AuditLog(MemoryStore()), dry_run=False)
-        self.assertEqual(client.calls.count("messages.batchModify"), 1)
+        # 25 bills get two labels (Bills + Important): one batch call per label, not per email
+        self.assertEqual(client.calls.count("messages.batchModify"), 2)
 
     def test_user_labels_untouched(self):
         client = mailbox()

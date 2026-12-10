@@ -34,13 +34,22 @@ class _Messages:
         self.c = client
 
     def list(self, userId, q, maxResults, pageToken=None, includeSpamTrash=False):
+        # Like Gmail: Spam/Trash only with includeSpamTrash; "in:spam" / "in:sent" pick that folder.
+        def visible(m):
+            labs = m["labelIds"]
+            if "in:spam" in q:
+                return "SPAM" in labs
+            if "in:sent" in q:
+                return "SENT" in labs
+            return includeSpamTrash or not ({"SPAM", "TRASH"} & set(labs))
+        pool = [m for m in self.c.data if visible(m)]
         start = int(pageToken or 0)
-        chunk = self.c.data[start:start + min(self.c.page_size, maxResults)]
+        chunk = pool[start:start + min(self.c.page_size, maxResults)]
         nxt = start + len(chunk)
 
         def page():
             out = {"messages": [{"id": m["id"]} for m in chunk]}
-            if chunk and nxt < len(self.c.data):
+            if chunk and nxt < len(pool):
                 out["nextPageToken"] = str(nxt)
             return out
         return _Request(self.c, "messages.list", page)
@@ -111,9 +120,14 @@ class FakeClient:
         return _Users(self)
 
 
-def msg(i: int, labels=("INBOX",), unsubscribe=False, sender="a@example.com", subject="Hello"):
+def msg(i: int, labels=("INBOX",), unsubscribe=False, sender="a@example.com", subject="Hello",
+        auth=None, to=None):
     headers = [{"name": "From", "value": sender}, {"name": "Subject", "value": subject}]
     if unsubscribe:
         headers.append({"name": "List-Unsubscribe", "value": "<mailto:u@example.com>"})
+    if auth:
+        headers.append({"name": "Authentication-Results", "value": auth})
+    if to:
+        headers.append({"name": "To", "value": to})
     return {"id": f"m{i}", "threadId": f"t{i}", "labelIds": list(labels),
             "internalDate": "1700000000000", "payload": {"headers": headers}}

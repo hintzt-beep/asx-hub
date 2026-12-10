@@ -16,6 +16,7 @@ from datetime import datetime, timezone
 from .audit import AuditLog
 from .classifier import classify
 from .gmail_service import GmailError, GmailService, MessageMeta
+from .important import importance
 from .report import LABEL_PREFIX, propose
 
 PARENT_LABEL = LABEL_PREFIX.rstrip("/")
@@ -50,7 +51,7 @@ def new_run_id() -> str:
 
 
 def apply_labels(service: GmailService, messages: list[MessageMeta], audit: AuditLog,
-                 dry_run: bool, run_id: str | None = None) -> ApplyResult:
+                 dry_run: bool, run_id: str | None = None, contacts: set[str] | None = None) -> ApplyResult:
     run_id = run_id or new_run_id()
     result = ApplyResult(run_id=run_id, dry_run=dry_run)
     existing = service.list_labels()                       # read-only call
@@ -59,7 +60,9 @@ def apply_labels(service: GmailService, messages: list[MessageMeta], audit: Audi
     wanted: dict[str, list[tuple[str, str]]] = defaultdict(list)  # label name -> [(message id, reason)]
     spam: list[tuple[str, str]] = []
     for m in messages:
-        for a in propose(classify(m)):
+        c = classify(m)
+        imp, why = importance(m, c, contacts or set())
+        for a in propose(c, imp, why):
             if a.kind == "spam":
                 spam.append((m.id, a.reason))
                 continue
@@ -117,7 +120,11 @@ def undo_run(service: GmailService, audit: AuditLog, run_id: str | None = None,
         if e.get("run") == run_id and e.get("kind") == "label" and e.get("status") == "applied" \
                 and (e["message_id"], e["value"]) in live:
             by_label[e["value"]].append(e["message_id"])
-    count = sum(len(v) for v in by_label.values())
+    undone = {e["message_id"] for e in audit.entries if e.get("kind") == "rescue" and e.get("status") == "undone"}
+    rescues = [e["message_id"] for e in audit.entries
+               if e.get("run") == run_id and e.get("kind") == "rescue" and e.get("status") == "applied"
+               and e["message_id"] not in undone]
+    count = sum(len(v) for v in by_label.values()) + len(rescues)
     if dry_run or not count:
         return run_id, count
     ids_by_name = service.list_labels()
@@ -127,5 +134,11 @@ def undo_run(service: GmailService, audit: AuditLog, run_id: str | None = None,
             service.modify_labels(ids, remove=[ids_by_name[name]])
         for m_id in ids:
             audit.add(undo_id, m_id, "label", name, "undone", f"undo of run {run_id}")
+    if rescues:  # put rescued emails back in Spam, exactly where Gmail had them
+        from .rescue import RESCUE_LABEL
+        remove = ["INBOX"] + ([ids_by_name[RESCUE_LABEL]] if RESCUE_LABEL in ids_by_name else [])
+        service.modify_labels(rescues, add=["SPAM"], remove=remove)
+        for m_id in rescues:
+            audit.add(undo_id, m_id, "rescue", RESCUE_LABEL, "undone", f"undo of run {run_id}")
     audit.save()
     return run_id, count
