@@ -1,0 +1,1553 @@
+{
+ "run": "2026-12-19T16:16:32.634225+00:00",
+ "synthetic": false,
+ "start_cash": 5000.0,
+ "rules": {
+  "practice_share": 0.7,
+  "min_trades_practice": 20,
+  "min_trades_test": 8,
+  "max_drop_pct": 35.0,
+  "luck_percentile": 95
+ },
+ "markets": {
+  "stocks": {
+   "name": "STOCKS",
+   "tickers": 198,
+   "period": {
+    "start": "2015-07-06",
+    "split": "2023-07-17",
+    "mid": "2025-04-03",
+    "end": "2026-12-18"
+   },
+   "seconds": 412,
+   "tested": 8208,
+   "fees": {
+    "commsec": {
+     "fee_name": "CommSec",
+     "buy_and_hold": {
+      "practice": 82.06,
+      "test": 33.21,
+      "test_a": 14.43,
+      "test_b": 17.5
+     },
+     "verdict": "weak",
+     "counts": {
+      "tested": 8208,
+      "passed_practice": 171,
+      "finalists": 171,
+      "beat_buy_and_hold_in_test": 16,
+      "survived": 2,
+      "expected_by_luck": 5.0,
+      "sturdy": 1
+     },
+     "survivors": [
+      {
+       "id": 737,
+       "family": "breakout",
+       "params": {
+        "n": 10,
+        "vol": 3
+       },
+       "regime": "",
+       "exit": {
+        "stop": 0.2,
+        "target": null,
+        "trail": 0.2,
+        "hold": null
+       },
+       "plain": "Buy a 10-day high breakout on 3x+ normal volume. Exit: stop 20%, trailing stop 20%, no time limit.",
+       "practice": {
+        "return_pct": 123.23,
+        "trades": 49,
+        "win_rate": 49.0,
+        "max_drop_pct": 19.3,
+        "fees": 1009.65
+       },
+       "test": {
+        "return_pct": 87.36,
+        "trades": 22,
+        "win_rate": 59.1,
+        "max_drop_pct": 13.3,
+        "fees": 429.95
+       },
+       "test_vs_buy_and_hold_pct": 54.15,
+       "luck_bar_pct": 74.00599999999999,
+       "sturdiness": {
+        "practice": 1.0,
+        "test": 1.0,
+        "sturdy": true
+       }
+      },
+      {
+       "id": 5447,
+       "family": "trend",
+       "params": {
+        "fast": 20,
+        "slow": 50,
+        "pull": true
+       },
+       "regime": "",
+       "exit": {
+        "stop": 0.08,
+        "target": 0.25,
+        "trail": null,
+        "hold": null
+       },
+       "plain": "Buy when price is above the 20-day and 20-day is above the 50-day (rising), on a dip to the 20-day. Exit: stop 8%, take profit at +25%, no time limit.",
+       "practice": {
+        "return_pct": 89.25,
+        "trades": 117,
+        "win_rate": 37.6,
+        "max_drop_pct": 25.8,
+        "fees": 2364.8
+       },
+       "test": {
+        "return_pct": 88.09,
+        "trades": 74,
+        "win_rate": 43.2,
+        "max_drop_pct": 14.6,
+        "fees": 1489.95
+       },
+       "test_vs_buy_and_hold_pct": 54.88,
+       "luck_bar_pct": 44.54149999999994,
+       "sturdiness": {
+        "practice": 0.8,
+        "test": 0.6,
+        "sturdy": false
+       }
+      }
+     ],
+     "practice_stars_that_failed": [
+      {
+       "id": 6959,
+       "family": "dip",
+       "params": {
+        "drop": 5,
+        "tick": false
+       },
+       "regime": "",
+       "exit": {
+        "stop": 0.08,
+        "target": 0.25,
+        "trail": null,
+        "hold": null
+       },
+       "plain": "Buy after a 5%+ drop in 10 days. Exit: stop 8%, take profit at +25%, no time limit.",
+       "practice": {
+        "return_pct": 494.65,
+        "trades": 163,
+        "win_rate": 43.6,
+        "max_drop_pct": 22.4,
+        "fees": 4891.8
+       },
+       "test": {
+        "return_pct": -17.55,
+        "trades": 79,
+        "win_rate": 30.4,
+        "max_drop_pct": 33.8,
+        "fees": 1105.0
+       },
+       "test_vs_buy_and_hold_pct": -50.76,
+       "luck_bar_pct": 79.39149999999998
+      },
+      {
+       "id": 7346,
+       "family": "dip",
+       "params": {
+        "drop": 10,
+        "tick": false
+       },
+       "regime": "",
+       "exit": {
+        "stop": 0.05,
+        "target": null,
+        "trail": null,
+        "hold": null
+       },
+       "plain": "Buy after a 10%+ drop in 10 days. Exit: stop 5%, no time limit.",
+       "practice": {
+        "return_pct": 491.31,
+        "trades": 24,
+        "win_rate": 16.7,
+        "max_drop_pct": 29.1,
+        "fees": 384.85
+       },
+       "test": {
+        "return_pct": 80.55,
+        "trades": 45,
+        "win_rate": 8.9,
+        "max_drop_pct": 45.1,
+        "fees": 569.95
+       },
+       "test_vs_buy_and_hold_pct": 47.34,
+       "luck_bar_pct": 260.1969999999997
+      },
+      {
+       "id": 7562,
+       "family": "dip",
+       "params": {
+        "drop": 10,
+        "tick": true
+       },
+       "regime": "",
+       "exit": {
+        "stop": 0.05,
+        "target": null,
+        "trail": null,
+        "hold": null
+       },
+       "plain": "Buy after a 10%+ drop in 10 days once the price ticks up. Exit: stop 5%, no time limit.",
+       "practice": {
+        "return_pct": 414.63,
+        "trades": 34,
+        "win_rate": 8.8,
+        "max_drop_pct": 35.0,
+        "fees": 484.85
+       },
+       "test": {
+        "return_pct": -36.5,
+        "trades": 61,
+        "win_rate": 4.9,
+        "max_drop_pct": 62.6,
+        "fees": 725.0
+       },
+       "test_vs_buy_and_hold_pct": -69.71,
+       "luck_bar_pct": 166.79999999999984
+      },
+      {
+       "id": 1082,
+       "family": "breakout",
+       "params": {
+        "n": 20,
+        "vol": 1.5
+       },
+       "regime": "",
+       "exit": {
+        "stop": 0.05,
+        "target": null,
+        "trail": null,
+        "hold": null
+       },
+       "plain": "Buy a 20-day high breakout on 1.5x+ normal volume. Exit: stop 5%, no time limit.",
+       "practice": {
+        "return_pct": 366.06,
+        "trades": 20,
+        "win_rate": 20.0,
+        "max_drop_pct": 24.0,
+        "fees": 359.85
+       },
+       "test": {
+        "return_pct": 3.23,
+        "trades": 51,
+        "win_rate": 5.9,
+        "max_drop_pct": 51.3,
+        "fees": 634.95
+       },
+       "test_vs_buy_and_hold_pct": -29.98,
+       "luck_bar_pct": 167.19499999999996
+      },
+      {
+       "id": 6077,
+       "family": "cross",
+       "params": {
+        "vol": false,
+        "band": false
+       },
+       "regime": "",
+       "exit": {
+        "stop": 0.08,
+        "target": null,
+        "trail": null,
+        "hold": null
+       },
+       "plain": "Buy a fresh golden cross (20-day over the 50-day). Exit: stop 8%, no time limit.",
+       "practice": {
+        "return_pct": 325.12,
+        "trades": 20,
+        "win_rate": 20.0,
+        "max_drop_pct": 27.5,
+        "fees": 289.9
+       },
+       "test": {
+        "return_pct": 70.65,
+        "trades": 19,
+        "win_rate": 21.1,
+        "max_drop_pct": 24.7,
+        "fees": 284.95
+       },
+       "test_vs_buy_and_hold_pct": 37.44,
+       "luck_bar_pct": 212.5609999999995
+      }
+     ],
+     "best_by_family": {
+      "breakout": {
+       "test_return_pct": 193.49,
+       "plain": "Buy a 10-day high breakout, only when the market is above its 200-day average. Exit: stop 12%, no time limit."
+      },
+      "oversold": {
+       "test_return_pct": 241.78,
+       "plain": "Buy when RSI is under 35 and the price ticks up in a long uptrend (above the 200-day). Exit: stop 12%, sell after 40 days."
+      },
+      "trend": {
+       "test_return_pct": 159.82,
+       "plain": "Buy when price is above the 50-day and 50-day is above the 200-day (rising), only when the market is above its 200-day average. Exit: stop 8%, sell after 40 days."
+      },
+      "cross": {
+       "test_return_pct": 146.34,
+       "plain": "Buy a fresh golden cross (20-day over the 50-day) and RSI 50-70, only when the market is above its 200-day average. Exit: stop 8%, no time limit."
+      },
+      "dip": {
+       "test_return_pct": 148.77,
+       "plain": "Buy after a 10%+ drop in 10 days. Exit: stop 12%, trailing stop 20%, sell after 40 days."
+      }
+     }
+    }
+   },
+   "rotation": {
+    "buy_and_hold": {
+     "practice": 82.06,
+     "test": 33.21,
+     "test_a": 14.43,
+     "test_b": 17.5
+    },
+    "seconds": 18,
+    "counts": {
+     "tested": 18,
+     "survived": 0,
+     "sturdy": 0,
+     "expected_by_luck": 0.0
+    },
+    "survivors": [],
+    "best_on_test": [
+     {
+      "rotation": {
+       "lookback": 3,
+       "top": 3,
+       "filter": true
+      },
+      "plain": "Each month, hold the 3 shares that rose most over the last 3 months, swapping out any that drop off the list, only while VAS is above its 200-day average (otherwise cash). No stop loss.",
+      "practice": {
+       "return_pct": -3.43,
+       "trades": 130,
+       "win_rate": 44.6,
+       "max_drop_pct": 59.5,
+       "fees": 2674.75
+      },
+      "test": {
+       "return_pct": 263.65,
+       "trades": 64,
+       "win_rate": 51.6,
+       "max_drop_pct": 43.4,
+       "fees": 1817.4
+      },
+      "test_a": {
+       "return_pct": 40.49,
+       "trades": 32,
+       "win_rate": 53.1,
+       "max_drop_pct": 40.4,
+       "fees": 649.95
+      },
+      "test_b": {
+       "return_pct": 153.79,
+       "trades": 32,
+       "win_rate": 50.0,
+       "max_drop_pct": 43.3,
+       "fees": 1062.95
+      },
+      "luck_bar_pct": 76.87,
+      "survived": false,
+      "sturdiness": {
+       "practice": 0.1,
+       "test": 1.0,
+       "sturdy": false
+      }
+     },
+     {
+      "rotation": {
+       "lookback": 3,
+       "top": 3,
+       "filter": false
+      },
+      "plain": "Each month, hold the 3 shares that rose most over the last 3 months, swapping out any that drop off the list. No stop loss.",
+      "practice": {
+       "return_pct": 56.61,
+       "trades": 178,
+       "win_rate": 46.6,
+       "max_drop_pct": 50.2,
+       "fees": 3699.45
+      },
+      "test": {
+       "return_pct": 228.7,
+       "trades": 69,
+       "win_rate": 49.3,
+       "max_drop_pct": 46.5,
+       "fees": 1937.3
+      },
+      "test_a": {
+       "return_pct": 29.09,
+       "trades": 33,
+       "win_rate": 48.5,
+       "max_drop_pct": 40.4,
+       "fees": 699.95
+      },
+      "test_b": {
+       "return_pct": 129.34,
+       "trades": 33,
+       "win_rate": 48.5,
+       "max_drop_pct": 47.1,
+       "fees": 1102.85
+      },
+      "luck_bar_pct": 67.6,
+      "survived": false,
+      "sturdiness": {
+       "practice": 0.4,
+       "test": 1.0,
+       "sturdy": false
+      }
+     },
+     {
+      "rotation": {
+       "lookback": 6,
+       "top": 3,
+       "filter": true
+      },
+      "plain": "Each month, hold the 3 shares that rose most over the last 6 months, swapping out any that drop off the list, only while VAS is above its 200-day average (otherwise cash). No stop loss.",
+      "practice": {
+       "return_pct": 65.73,
+       "trades": 98,
+       "win_rate": 35.7,
+       "max_drop_pct": 62.6,
+       "fees": 3263.6
+      },
+      "test": {
+       "return_pct": 173.16,
+       "trades": 55,
+       "win_rate": 45.5,
+       "max_drop_pct": 47.0,
+       "fees": 1468.15
+      },
+      "test_a": {
+       "return_pct": 34.51,
+       "trades": 24,
+       "win_rate": 41.7,
+       "max_drop_pct": 32.1,
+       "fees": 489.95
+      },
+      "test_b": {
+       "return_pct": 99.51,
+       "trades": 30,
+       "win_rate": 46.7,
+       "max_drop_pct": 47.0,
+       "fees": 818.95
+      },
+      "luck_bar_pct": 59.31,
+      "survived": false,
+      "sturdiness": {
+       "practice": 0.0,
+       "test": 0.8,
+       "sturdy": false
+      }
+     },
+     {
+      "rotation": {
+       "lookback": 3,
+       "top": 5,
+       "filter": true
+      },
+      "plain": "Each month, hold the 5 shares that rose most over the last 3 months, swapping out any that drop off the list, only while VAS is above its 200-day average (otherwise cash). No stop loss.",
+      "practice": {
+       "return_pct": -23.2,
+       "trades": 198,
+       "win_rate": 38.4,
+       "max_drop_pct": 65.1,
+       "fees": 3170.0
+      },
+      "test": {
+       "return_pct": 136.58,
+       "trades": 105,
+       "win_rate": 46.7,
+       "max_drop_pct": 42.8,
+       "fees": 2168.95
+      },
+      "test_a": {
+       "return_pct": 31.83,
+       "trades": 51,
+       "win_rate": 51.0,
+       "max_drop_pct": 28.6,
+       "fees": 870.0
+      },
+      "test_b": {
+       "return_pct": 76.71,
+       "trades": 54,
+       "win_rate": 42.6,
+       "max_drop_pct": 43.3,
+       "fees": 1054.85
+      },
+      "luck_bar_pct": 18.69,
+      "survived": false,
+      "sturdiness": {
+       "practice": 0.0,
+       "test": 0.6,
+       "sturdy": false
+      }
+     },
+     {
+      "rotation": {
+       "lookback": 3,
+       "top": 5,
+       "filter": false
+      },
+      "plain": "Each month, hold the 5 shares that rose most over the last 3 months, swapping out any that drop off the list. No stop loss.",
+      "practice": {
+       "return_pct": 21.2,
+       "trades": 269,
+       "win_rate": 39.0,
+       "max_drop_pct": 58.4,
+       "fees": 4624.95
+      },
+      "test": {
+       "return_pct": 122.55,
+       "trades": 111,
+       "win_rate": 45.0,
+       "max_drop_pct": 44.1,
+       "fees": 2104.45
+      },
+      "test_a": {
+       "return_pct": 23.12,
+       "trades": 55,
+       "win_rate": 47.3,
+       "max_drop_pct": 28.8,
+       "fees": 930.0
+      },
+      "test_b": {
+       "return_pct": 72.07,
+       "trades": 53,
+       "win_rate": 39.6,
+       "max_drop_pct": 44.9,
+       "fees": 1034.85
+      },
+      "luck_bar_pct": 10.05,
+      "survived": false,
+      "sturdiness": {
+       "practice": 0.0,
+       "test": 0.8,
+       "sturdy": false
+      }
+     }
+    ]
+   }
+  },
+  "crypto_15m": {
+   "name": "CRYPTO 15-min",
+   "tickers": 12,
+   "period": {
+    "start": "2026-10-23T02:00",
+    "split": "2026-12-02T09:30",
+    "mid": "2026-12-11T01:00",
+    "end": "2026-12-19T16:15"
+   },
+   "seconds": 74,
+   "tested": 10944,
+   "fees": {
+    "markets": {
+     "fee_name": "CoinSpot Markets 0.1%",
+     "buy_and_hold": {
+      "practice": -22.03,
+      "test": -18.92,
+      "test_a": -19.23,
+      "test_b": -0.01
+     },
+     "verdict": "none",
+     "counts": {
+      "tested": 10944,
+      "passed_practice": 4091,
+      "finalists": 200,
+      "beat_buy_and_hold_in_test": 14,
+      "survived": 0,
+      "expected_by_luck": 8.4,
+      "sturdy": 0
+     },
+     "survivors": [],
+     "practice_stars_that_failed": [
+      {
+       "id": 4181,
+       "family": "oversold",
+       "params": {
+        "rsi": 25,
+        "tick": true,
+        "trend": false
+       },
+       "regime": "own",
+       "exit": {
+        "stop": 0.01,
+        "target": null,
+        "trail": 0.01,
+        "hold": null
+       },
+       "plain": "Buy when RSI is under 25 and the price ticks up, only when the market is above its 200-day average. Exit: stop 1%, trailing stop 1%, no time limit.",
+       "practice": {
+        "return_pct": 2.73,
+        "trades": 34,
+        "win_rate": 41.2,
+        "max_drop_pct": 2.8,
+        "fees": 84.87
+       },
+       "test": {
+        "return_pct": -1.1,
+        "trades": 13,
+        "win_rate": 38.5,
+        "max_drop_pct": 1.1,
+        "fees": 32.41
+       },
+       "test_vs_buy_and_hold_pct": 17.82,
+       "luck_bar_pct": 1.2619999999999998
+      },
+      {
+       "id": 4217,
+       "family": "oversold",
+       "params": {
+        "rsi": 25,
+        "tick": true,
+        "trend": false
+       },
+       "regime": "own",
+       "exit": {
+        "stop": 0.02,
+        "target": null,
+        "trail": 0.01,
+        "hold": null
+       },
+       "plain": "Buy when RSI is under 25 and the price ticks up, only when the market is above its 200-day average. Exit: stop 2%, trailing stop 1%, no time limit.",
+       "practice": {
+        "return_pct": 2.73,
+        "trades": 34,
+        "win_rate": 41.2,
+        "max_drop_pct": 2.8,
+        "fees": 84.87
+       },
+       "test": {
+        "return_pct": -1.1,
+        "trades": 13,
+        "win_rate": 38.5,
+        "max_drop_pct": 1.1,
+        "fees": 32.41
+       },
+       "test_vs_buy_and_hold_pct": 17.82,
+       "luck_bar_pct": 1.8404999999999996
+      },
+      {
+       "id": 4253,
+       "family": "oversold",
+       "params": {
+        "rsi": 25,
+        "tick": true,
+        "trend": false
+       },
+       "regime": "own",
+       "exit": {
+        "stop": 0.03,
+        "target": null,
+        "trail": 0.01,
+        "hold": null
+       },
+       "plain": "Buy when RSI is under 25 and the price ticks up, only when the market is above its 200-day average. Exit: stop 3%, trailing stop 1%, no time limit.",
+       "practice": {
+        "return_pct": 2.73,
+        "trades": 34,
+        "win_rate": 41.2,
+        "max_drop_pct": 2.8,
+        "fees": 84.87
+       },
+       "test": {
+        "return_pct": -1.1,
+        "trades": 13,
+        "win_rate": 38.5,
+        "max_drop_pct": 1.1,
+        "fees": 32.41
+       },
+       "test_vs_buy_and_hold_pct": 17.82,
+       "luck_bar_pct": 3.768999999999999
+      },
+      {
+       "id": 4289,
+       "family": "oversold",
+       "params": {
+        "rsi": 25,
+        "tick": true,
+        "trend": false
+       },
+       "regime": "own",
+       "exit": {
+        "stop": 0.05,
+        "target": null,
+        "trail": 0.01,
+        "hold": null
+       },
+       "plain": "Buy when RSI is under 25 and the price ticks up, only when the market is above its 200-day average. Exit: stop 5%, trailing stop 1%, no time limit.",
+       "practice": {
+        "return_pct": 2.73,
+        "trades": 34,
+        "win_rate": 41.2,
+        "max_drop_pct": 2.8,
+        "fees": 84.87
+       },
+       "test": {
+        "return_pct": -1.1,
+        "trades": 13,
+        "win_rate": 38.5,
+        "max_drop_pct": 1.1,
+        "fees": 32.41
+       },
+       "test_vs_buy_and_hold_pct": 17.82,
+       "luck_bar_pct": 1.369999999999999
+      },
+      {
+       "id": 3605,
+       "family": "oversold",
+       "params": {
+        "rsi": 25,
+        "tick": false,
+        "trend": false
+       },
+       "regime": "own",
+       "exit": {
+        "stop": 0.01,
+        "target": null,
+        "trail": 0.01,
+        "hold": null
+       },
+       "plain": "Buy when RSI is under 25, only when the market is above its 200-day average. Exit: stop 1%, trailing stop 1%, no time limit.",
+       "practice": {
+        "return_pct": 2.4,
+        "trades": 33,
+        "win_rate": 36.4,
+        "max_drop_pct": 3.4,
+        "fees": 81.97
+       },
+       "test": {
+        "return_pct": -0.23,
+        "trades": 10,
+        "win_rate": 50.0,
+        "max_drop_pct": 0.6,
+        "fees": 24.95
+       },
+       "test_vs_buy_and_hold_pct": 18.69,
+       "luck_bar_pct": 2.2479999999999984
+      }
+     ],
+     "best_by_family": {
+      "breakout": {
+       "test_return_pct": 12.52,
+       "plain": "Buy a 55-day high breakout on 3x+ normal volume. Exit: stop 3%, no time limit."
+      },
+      "oversold": {
+       "test_return_pct": 11.59,
+       "plain": "Buy when RSI is under 30, only when the market is above its 200-day average. Exit: stop 3%, no time limit."
+      },
+      "trend": {
+       "test_return_pct": 9.35,
+       "plain": "Buy when price is above the 20-day and 20-day is above the 50-day (rising), only when the market is above its 200-day average. Exit: stop 2%, no time limit."
+      },
+      "cross": {
+       "test_return_pct": 9.21,
+       "plain": "Buy a fresh golden cross (20-day over the 50-day) with rising volume and RSI 50-70, only when the market is above its 200-day average. Exit: stop 2%, no time limit."
+      },
+      "dip": {
+       "test_return_pct": 13.67,
+       "plain": "Buy after a 5%+ drop in 10 days. Exit: stop 2%, no time limit."
+      }
+     }
+    }
+   }
+  },
+  "crypto_1h": {
+   "name": "CRYPTO 1-hour",
+   "tickers": 12,
+   "period": {
+    "start": "2024-12-28T08:00",
+    "split": "2026-05-17T14:00",
+    "mid": "2026-09-02T17:00",
+    "end": "2026-12-19T16:00"
+   },
+   "seconds": 369,
+   "tested": 10944,
+   "fees": {
+    "markets": {
+     "fee_name": "CoinSpot Markets 0.1%",
+     "buy_and_hold": {
+      "practice": -27.69,
+      "test": -32.8,
+      "test_a": -1.88,
+      "test_b": -31.8
+     },
+     "verdict": "promising",
+     "counts": {
+      "tested": 10944,
+      "passed_practice": 2464,
+      "finalists": 200,
+      "beat_buy_and_hold_in_test": 166,
+      "survived": 65,
+      "expected_by_luck": 8.5,
+      "sturdy": 40
+     },
+     "survivors": [
+      {
+       "id": 9799,
+       "family": "dip",
+       "params": {
+        "drop": 10,
+        "tick": false
+       },
+       "regime": "",
+       "exit": {
+        "stop": 0.01,
+        "target": null,
+        "trail": 0.02,
+        "hold": 32
+       },
+       "plain": "Buy after a 10%+ drop in 10 days. Exit: stop 1%, trailing stop 2%, sell after 32 days.",
+       "practice": {
+        "return_pct": 10.98,
+        "trades": 139,
+        "win_rate": 38.8,
+        "max_drop_pct": 4.3,
+        "fees": 383.93
+       },
+       "test": {
+        "return_pct": 5.83,
+        "trades": 40,
+        "win_rate": 45.0,
+        "max_drop_pct": 4.1,
+        "fees": 103.62
+       },
+       "test_vs_buy_and_hold_pct": 38.63,
+       "luck_bar_pct": 1.2979999999999974,
+       "sturdiness": {
+        "practice": 1.0,
+        "test": 1.0,
+        "sturdy": true
+       }
+      },
+      {
+       "id": 9800,
+       "family": "dip",
+       "params": {
+        "drop": 10,
+        "tick": false
+       },
+       "regime": "",
+       "exit": {
+        "stop": 0.01,
+        "target": null,
+        "trail": 0.02,
+        "hold": null
+       },
+       "plain": "Buy after a 10%+ drop in 10 days. Exit: stop 1%, trailing stop 2%, no time limit.",
+       "practice": {
+        "return_pct": 10.98,
+        "trades": 139,
+        "win_rate": 38.8,
+        "max_drop_pct": 4.3,
+        "fees": 383.93
+       },
+       "test": {
+        "return_pct": 5.83,
+        "trades": 40,
+        "win_rate": 45.0,
+        "max_drop_pct": 4.1,
+        "fees": 103.62
+       },
+       "test_vs_buy_and_hold_pct": 38.63,
+       "luck_bar_pct": 1.9279999999999995,
+       "sturdiness": {
+        "practice": 1.0,
+        "test": 1.0,
+        "sturdy": true
+       }
+      },
+      {
+       "id": 9821,
+       "family": "dip",
+       "params": {
+        "drop": 10,
+        "tick": false
+       },
+       "regime": "",
+       "exit": {
+        "stop": 0.01,
+        "target": 0.04,
+        "trail": null,
+        "hold": null
+       },
+       "plain": "Buy after a 10%+ drop in 10 days. Exit: stop 1%, take profit at +4%, no time limit.",
+       "practice": {
+        "return_pct": 5.55,
+        "trades": 140,
+        "win_rate": 31.4,
+        "max_drop_pct": 8.3,
+        "fees": 369.28
+       },
+       "test": {
+        "return_pct": 5.43,
+        "trades": 38,
+        "win_rate": 39.5,
+        "max_drop_pct": 3.4,
+        "fees": 97.53
+       },
+       "test_vs_buy_and_hold_pct": 38.23,
+       "luck_bar_pct": 1.0869999999999997,
+       "sturdiness": {
+        "practice": 1.0,
+        "test": 1.0,
+        "sturdy": true
+       }
+      },
+      {
+       "id": 9820,
+       "family": "dip",
+       "params": {
+        "drop": 10,
+        "tick": false
+       },
+       "regime": "",
+       "exit": {
+        "stop": 0.01,
+        "target": 0.04,
+        "trail": null,
+        "hold": 32
+       },
+       "plain": "Buy after a 10%+ drop in 10 days. Exit: stop 1%, take profit at +4%, sell after 32 days.",
+       "practice": {
+        "return_pct": 5.04,
+        "trades": 140,
+        "win_rate": 31.4,
+        "max_drop_pct": 8.3,
+        "fees": 368.66
+       },
+       "test": {
+        "return_pct": 5.43,
+        "trades": 38,
+        "win_rate": 39.5,
+        "max_drop_pct": 3.4,
+        "fees": 97.53
+       },
+       "test_vs_buy_and_hold_pct": 38.23,
+       "luck_bar_pct": 1.0589999999999977,
+       "sturdiness": {
+        "practice": 1.0,
+        "test": 1.0,
+        "sturdy": true
+       }
+      },
+      {
+       "id": 9828,
+       "family": "dip",
+       "params": {
+        "drop": 10,
+        "tick": false
+       },
+       "regime": "",
+       "exit": {
+        "stop": 0.02,
+        "target": null,
+        "trail": null,
+        "hold": 8
+       },
+       "plain": "Buy after a 10%+ drop in 10 days. Exit: stop 2%, sell after 8 days.",
+       "practice": {
+        "return_pct": 6.04,
+        "trades": 98,
+        "win_rate": 32.7,
+        "max_drop_pct": 10.8,
+        "fees": 267.63
+       },
+       "test": {
+        "return_pct": 5.32,
+        "trades": 33,
+        "win_rate": 51.5,
+        "max_drop_pct": 3.0,
+        "fees": 83.6
+       },
+       "test_vs_buy_and_hold_pct": 38.12,
+       "luck_bar_pct": 0.2504999999999994,
+       "sturdiness": {
+        "practice": 1.0,
+        "test": 1.0,
+        "sturdy": true
+       }
+      },
+      {
+       "id": 9819,
+       "family": "dip",
+       "params": {
+        "drop": 10,
+        "tick": false
+       },
+       "regime": "",
+       "exit": {
+        "stop": 0.01,
+        "target": 0.04,
+        "trail": null,
+        "hold": 8
+       },
+       "plain": "Buy after a 10%+ drop in 10 days. Exit: stop 1%, take profit at +4%, sell after 8 days.",
+       "practice": {
+        "return_pct": 5.99,
+        "trades": 140,
+        "win_rate": 32.9,
+        "max_drop_pct": 7.8,
+        "fees": 369.53
+       },
+       "test": {
+        "return_pct": 5.06,
+        "trades": 38,
+        "win_rate": 39.5,
+        "max_drop_pct": 3.4,
+        "fees": 97.18
+       },
+       "test_vs_buy_and_hold_pct": 37.86,
+       "luck_bar_pct": -0.753500000000001,
+       "sturdiness": {
+        "practice": 1.0,
+        "test": 1.0,
+        "sturdy": true
+       }
+      },
+      {
+       "id": 9835,
+       "family": "dip",
+       "params": {
+        "drop": 10,
+        "tick": false
+       },
+       "regime": "",
+       "exit": {
+        "stop": 0.02,
+        "target": null,
+        "trail": 0.02,
+        "hold": 32
+       },
+       "plain": "Buy after a 10%+ drop in 10 days. Exit: stop 2%, trailing stop 2%, sell after 32 days.",
+       "practice": {
+        "return_pct": 11.31,
+        "trades": 121,
+        "win_rate": 46.3,
+        "max_drop_pct": 7.0,
+        "fees": 335.91
+       },
+       "test": {
+        "return_pct": 4.92,
+        "trades": 36,
+        "win_rate": 50.0,
+        "max_drop_pct": 4.1,
+        "fees": 92.2
+       },
+       "test_vs_buy_and_hold_pct": 37.72,
+       "luck_bar_pct": 2.185,
+       "sturdiness": {
+        "practice": 1.0,
+        "test": 1.0,
+        "sturdy": true
+       }
+      },
+      {
+       "id": 9871,
+       "family": "dip",
+       "params": {
+        "drop": 10,
+        "tick": false
+       },
+       "regime": "",
+       "exit": {
+        "stop": 0.03,
+        "target": null,
+        "trail": 0.02,
+        "hold": 32
+       },
+       "plain": "Buy after a 10%+ drop in 10 days. Exit: stop 3%, trailing stop 2%, sell after 32 days.",
+       "practice": {
+        "return_pct": 11.31,
+        "trades": 121,
+        "win_rate": 46.3,
+        "max_drop_pct": 7.0,
+        "fees": 335.91
+       },
+       "test": {
+        "return_pct": 4.92,
+        "trades": 36,
+        "win_rate": 50.0,
+        "max_drop_pct": 4.1,
+        "fees": 92.2
+       },
+       "test_vs_buy_and_hold_pct": 37.72,
+       "luck_bar_pct": 1.5554999999999997,
+       "sturdiness": {
+        "practice": 1.0,
+        "test": 1.0,
+        "sturdy": true
+       }
+      },
+      {
+       "id": 9872,
+       "family": "dip",
+       "params": {
+        "drop": 10,
+        "tick": false
+       },
+       "regime": "",
+       "exit": {
+        "stop": 0.03,
+        "target": null,
+        "trail": 0.02,
+        "hold": null
+       },
+       "plain": "Buy after a 10%+ drop in 10 days. Exit: stop 3%, trailing stop 2%, no time limit.",
+       "practice": {
+        "return_pct": 11.31,
+        "trades": 121,
+        "win_rate": 46.3,
+        "max_drop_pct": 7.0,
+        "fees": 335.91
+       },
+       "test": {
+        "return_pct": 4.92,
+        "trades": 36,
+        "win_rate": 50.0,
+        "max_drop_pct": 4.1,
+        "fees": 92.2
+       },
+       "test_vs_buy_and_hold_pct": 37.72,
+       "luck_bar_pct": 3.217999999999998,
+       "sturdiness": {
+        "practice": 1.0,
+        "test": 1.0,
+        "sturdy": true
+       }
+      },
+      {
+       "id": 9907,
+       "family": "dip",
+       "params": {
+        "drop": 10,
+        "tick": false
+       },
+       "regime": "",
+       "exit": {
+        "stop": 0.05,
+        "target": null,
+        "trail": 0.02,
+        "hold": 32
+       },
+       "plain": "Buy after a 10%+ drop in 10 days. Exit: stop 5%, trailing stop 2%, sell after 32 days.",
+       "practice": {
+        "return_pct": 11.31,
+        "trades": 121,
+        "win_rate": 46.3,
+        "max_drop_pct": 7.0,
+        "fees": 335.91
+       },
+       "test": {
+        "return_pct": 4.92,
+        "trades": 36,
+        "win_rate": 50.0,
+        "max_drop_pct": 4.1,
+        "fees": 92.2
+       },
+       "test_vs_buy_and_hold_pct": 37.72,
+       "luck_bar_pct": 2.6524999999999923,
+       "sturdiness": {
+        "practice": 1.0,
+        "test": 1.0,
+        "sturdy": true
+       }
+      },
+      {
+       "id": 9908,
+       "family": "dip",
+       "params": {
+        "drop": 10,
+        "tick": false
+       },
+       "regime": "",
+       "exit": {
+        "stop": 0.05,
+        "target": null,
+        "trail": 0.02,
+        "hold": null
+       },
+       "plain": "Buy after a 10%+ drop in 10 days. Exit: stop 5%, trailing stop 2%, no time limit.",
+       "practice": {
+        "return_pct": 11.31,
+        "trades": 121,
+        "win_rate": 46.3,
+        "max_drop_pct": 7.0,
+        "fees": 335.91
+       },
+       "test": {
+        "return_pct": 4.92,
+        "trades": 36,
+        "win_rate": 50.0,
+        "max_drop_pct": 4.1,
+        "fees": 92.2
+       },
+       "test_vs_buy_and_hold_pct": 37.72,
+       "luck_bar_pct": 4.403999999999996,
+       "sturdiness": {
+        "practice": 1.0,
+        "test": 1.0,
+        "sturdy": true
+       }
+      },
+      {
+       "id": 9826,
+       "family": "dip",
+       "params": {
+        "drop": 10,
+        "tick": false
+       },
+       "regime": "",
+       "exit": {
+        "stop": 0.01,
+        "target": 0.04,
+        "trail": 0.02,
+        "hold": 32
+       },
+       "plain": "Buy after a 10%+ drop in 10 days. Exit: stop 1%, take profit at +4%, trailing stop 2%, sell after 32 days.",
+       "practice": {
+        "return_pct": 10.1,
+        "trades": 151,
+        "win_rate": 39.7,
+        "max_drop_pct": 4.7,
+        "fees": 409.05
+       },
+       "test": {
+        "return_pct": 4.89,
+        "trades": 40,
+        "win_rate": 45.0,
+        "max_drop_pct": 3.4,
+        "fees": 102.84
+       },
+       "test_vs_buy_and_hold_pct": 37.69,
+       "luck_bar_pct": 0.7494999999999972,
+       "sturdiness": {
+        "practice": 1.0,
+        "test": 1.0,
+        "sturdy": true
+       }
+      },
+      {
+       "id": 9827,
+       "family": "dip",
+       "params": {
+        "drop": 10,
+        "tick": false
+       },
+       "regime": "",
+       "exit": {
+        "stop": 0.01,
+        "target": 0.04,
+        "trail": 0.02,
+        "hold": null
+       },
+       "plain": "Buy after a 10%+ drop in 10 days. Exit: stop 1%, take profit at +4%, trailing stop 2%, no time limit.",
+       "practice": {
+        "return_pct": 10.1,
+        "trades": 151,
+        "win_rate": 39.7,
+        "max_drop_pct": 4.7,
+        "fees": 409.05
+       },
+       "test": {
+        "return_pct": 4.89,
+        "trades": 40,
+        "win_rate": 45.0,
+        "max_drop_pct": 3.4,
+        "fees": 102.84
+       },
+       "test_vs_buy_and_hold_pct": 37.69,
+       "luck_bar_pct": 1.3949999999999987,
+       "sturdiness": {
+        "practice": 1.0,
+        "test": 1.0,
+        "sturdy": true
+       }
+      },
+      {
+       "id": 9825,
+       "family": "dip",
+       "params": {
+        "drop": 10,
+        "tick": false
+       },
+       "regime": "",
+       "exit": {
+        "stop": 0.01,
+        "target": 0.04,
+        "trail": 0.02,
+        "hold": 8
+       },
+       "plain": "Buy after a 10%+ drop in 10 days. Exit: stop 1%, take profit at +4%, trailing stop 2%, sell after 8 days.",
+       "practice": {
+        "return_pct": 9.85,
+        "trades": 151,
+        "win_rate": 39.7,
+        "max_drop_pct": 4.4,
+        "fees": 409.3
+       },
+       "test": {
+        "return_pct": 4.89,
+        "trades": 40,
+        "win_rate": 45.0,
+        "max_drop_pct": 3.4,
+        "fees": 102.84
+       },
+       "test_vs_buy_and_hold_pct": 37.69,
+       "luck_bar_pct": -0.6550000000000004,
+       "sturdiness": {
+        "practice": 1.0,
+        "test": 1.0,
+        "sturdy": true
+       }
+      },
+      {
+       "id": 9798,
+       "family": "dip",
+       "params": {
+        "drop": 10,
+        "tick": false
+       },
+       "regime": "",
+       "exit": {
+        "stop": 0.01,
+        "target": null,
+        "trail": 0.02,
+        "hold": 8
+       },
+       "plain": "Buy after a 10%+ drop in 10 days. Exit: stop 1%, trailing stop 2%, sell after 8 days.",
+       "practice": {
+        "return_pct": 11.95,
+        "trades": 139,
+        "win_rate": 38.8,
+        "max_drop_pct": 4.3,
+        "fees": 387.43
+       },
+       "test": {
+        "return_pct": 4.85,
+        "trades": 40,
+        "win_rate": 45.0,
+        "max_drop_pct": 4.1,
+        "fees": 102.98
+       },
+       "test_vs_buy_and_hold_pct": 37.65,
+       "luck_bar_pct": -0.46,
+       "sturdiness": {
+        "practice": 1.0,
+        "test": 1.0,
+        "sturdy": true
+       }
+      }
+     ],
+     "practice_stars_that_failed": [
+      {
+       "id": 10117,
+       "family": "dip",
+       "params": {
+        "drop": 10,
+        "tick": true
+       },
+       "regime": "",
+       "exit": {
+        "stop": 0.02,
+        "target": null,
+        "trail": null,
+        "hold": 32
+       },
+       "plain": "Buy after a 10%+ drop in 10 days once the price ticks up. Exit: stop 2%, sell after 32 days.",
+       "practice": {
+        "return_pct": 15.6,
+        "trades": 44,
+        "win_rate": 31.8,
+        "max_drop_pct": 6.1,
+        "fees": 119.32
+       },
+       "test": {
+        "return_pct": -6.83,
+        "trades": 15,
+        "win_rate": 6.7,
+        "max_drop_pct": 6.8,
+        "fees": 36.29
+       },
+       "test_vs_buy_and_hold_pct": 25.97,
+       "luck_bar_pct": 4.019499999999995
+      },
+      {
+       "id": 10188,
+       "family": "dip",
+       "params": {
+        "drop": 10,
+        "tick": true
+       },
+       "regime": "",
+       "exit": {
+        "stop": 0.05,
+        "target": null,
+        "trail": null,
+        "hold": 8
+       },
+       "plain": "Buy after a 10%+ drop in 10 days once the price ticks up. Exit: stop 5%, sell after 8 days.",
+       "practice": {
+        "return_pct": 15.19,
+        "trades": 37,
+        "win_rate": 59.5,
+        "max_drop_pct": 6.2,
+        "fees": 101.83
+       },
+       "test": {
+        "return_pct": 0.25,
+        "trades": 11,
+        "win_rate": 63.6,
+        "max_drop_pct": 1.3,
+        "fees": 27.58
+       },
+       "test_vs_buy_and_hold_pct": 33.05,
+       "luck_bar_pct": 1.5624999999999993
+      },
+      {
+       "id": 10189,
+       "family": "dip",
+       "params": {
+        "drop": 10,
+        "tick": true
+       },
+       "regime": "",
+       "exit": {
+        "stop": 0.05,
+        "target": null,
+        "trail": null,
+        "hold": 32
+       },
+       "plain": "Buy after a 10%+ drop in 10 days once the price ticks up. Exit: stop 5%, sell after 32 days.",
+       "practice": {
+        "return_pct": 14.23,
+        "trades": 35,
+        "win_rate": 48.6,
+        "max_drop_pct": 9.2,
+        "fees": 96.13
+       },
+       "test": {
+        "return_pct": -7.98,
+        "trades": 11,
+        "win_rate": 27.3,
+        "max_drop_pct": 8.1,
+        "fees": 26.6
+       },
+       "test_vs_buy_and_hold_pct": 24.82,
+       "luck_bar_pct": 7.013999999999999
+      },
+      {
+       "id": 10116,
+       "family": "dip",
+       "params": {
+        "drop": 10,
+        "tick": true
+       },
+       "regime": "",
+       "exit": {
+        "stop": 0.02,
+        "target": null,
+        "trail": null,
+        "hold": 8
+       },
+       "plain": "Buy after a 10%+ drop in 10 days once the price ticks up. Exit: stop 2%, sell after 8 days.",
+       "practice": {
+        "return_pct": 13.22,
+        "trades": 46,
+        "win_rate": 45.7,
+        "max_drop_pct": 4.2,
+        "fees": 122.52
+       },
+       "test": {
+        "return_pct": -3.68,
+        "trades": 15,
+        "win_rate": 40.0,
+        "max_drop_pct": 4.0,
+        "fees": 36.71
+       },
+       "test_vs_buy_and_hold_pct": 29.12,
+       "luck_bar_pct": 1.140499999999999
+      },
+      {
+       "id": 10153,
+       "family": "dip",
+       "params": {
+        "drop": 10,
+        "tick": true
+       },
+       "regime": "",
+       "exit": {
+        "stop": 0.03,
+        "target": null,
+        "trail": null,
+        "hold": 32
+       },
+       "plain": "Buy after a 10%+ drop in 10 days once the price ticks up. Exit: stop 3%, sell after 32 days.",
+       "practice": {
+        "return_pct": 12.08,
+        "trades": 41,
+        "win_rate": 36.6,
+        "max_drop_pct": 8.2,
+        "fees": 107.48
+       },
+       "test": {
+        "return_pct": -9.77,
+        "trades": 15,
+        "win_rate": 6.7,
+        "max_drop_pct": 9.8,
+        "fees": 35.73
+       },
+       "test_vs_buy_and_hold_pct": 23.03,
+       "luck_bar_pct": 4.597999999999999
+      }
+     ],
+     "best_by_family": {
+      "breakout": {
+       "test_return_pct": 1.87,
+       "plain": "Buy a 55-day high breakout on 1.5x+ normal volume, only when the market is above its 200-day average. Exit: stop 2%, trailing stop 2%, no time limit."
+      },
+      "oversold": {
+       "test_return_pct": 11.66,
+       "plain": "Buy when RSI is under 35, only when the market is above its 200-day average. Exit: stop 1%, trailing stop 2%, no time limit."
+      },
+      "trend": {
+       "test_return_pct": -8.62,
+       "plain": "Buy when price is above the 50-day and 50-day is above the 200-day (rising), on a dip to the 20-day, only when the market is above its 200-day average. Exit: stop 2%, trailing stop 2%, sell after 32 days."
+      },
+      "cross": {
+       "test_return_pct": -3.72,
+       "plain": "Buy a fresh golden cross (20-day over the 50-day) with rising volume and RSI 50-70, only when the market is above its 200-day average. Exit: stop 2%, trailing stop 2%, no time limit."
+      },
+      "dip": {
+       "test_return_pct": 12.95,
+       "plain": "Buy after a 5%+ drop in 10 days, only when the market is above its 200-day average. Exit: stop 1%, sell after 32 days."
+      }
+     }
+    }
+   }
+  }
+ },
+ "summary": [
+  "STOCKS (CommSec): tested 8,208; 171 beat Buy and Hold in practice; 2 of the top 171 also won on unseen data, in both halves, and beat the luck test (luck alone would give about 5). Buy and Hold made +33.2% in the test period.",
+  "  Some survivors, but not clearly more than luck could give. Treat with suspicion.",
+  "  Sturdy (beats Buy and Hold from 8+ of 10 start dates in both periods): 1 of 2.",
+  "  Best: Buy a 10-day high breakout on 3x+ normal volume. Exit: stop 20%, trailing stop 20%, no time limit. Test +87.4% over 22 trades, worst drop 13%.",
+  "Monthly rotation: tested 18; 0 survived the unseen test and the luck test (luck alone would give about 0); 0 also passed the sturdiness test.",
+  "  Best on the test period (did not survive): Each month, hold the 3 shares that rose most over the last 3 months, swapping out any that drop off the list, only while VAS is above its 200-day average (otherwise cash). No stop loss. Practice -3.4%, test +263.6% (64 trades, worst drop 43%) vs Buy and Hold +33.2%.",
+  "CRYPTO 15-min (CoinSpot Markets 0.1%): tested 10,944; 4,091 beat Buy and Hold in practice; 0 of the top 200 also won on unseen data, in both halves, and beat the luck test (luck alone would give about 8.4). Buy and Hold made -18.9% in the test period.",
+  "  Nothing beat Buy and Hold and the luck test on unseen data. Buy and Hold wins here.",
+  "  Sturdy (beats Buy and Hold from 8+ of 10 start dates in both periods): 0 of 0.",
+  "CRYPTO 1-hour (CoinSpot Markets 0.1%): tested 10,944; 2,464 beat Buy and Hold in practice; 65 of the top 200 also won on unseen data, in both halves, and beat the luck test (luck alone would give about 8.5). Buy and Hold made -32.8% in the test period.",
+  "  Far more survivors than luck explains. Worth paper-trading the best ones live.",
+  "  Sturdy (beats Buy and Hold from 8+ of 10 start dates in both periods): 40 of 65.",
+  "  Best: Buy after a 10%+ drop in 10 days. Exit: stop 1%, trailing stop 2%, sell after 32 days. Test +5.8% over 40 trades, worst drop 4%."
+ ]
+}
